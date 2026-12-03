@@ -27,7 +27,7 @@ The walk is a neural network trained by trial and error in the twin. Think of it
 
 ## See it in 3D
 
-Open [`cad/viewer.html`](cad/viewer.html) in a browser (download it first, or use the GitHub Pages link once it's live). You can spin the robot, explode it into parts, show the wires and make the shell see-through.
+**[Open the 3D viewer in your browser](https://taruntomar122.github.io/ted-gooseby/cad/viewer.html)**. You can spin the robot, explode it into parts, show the wires and make the shell see-through. The torso has its own viewer with the boards inside: [torso viewer](https://taruntomar122.github.io/ted-gooseby/cad/print/torso_v1_viewer.html).
 
 ![Inside the torso: battery between the hip servos, boards on the deck above](docs/images/torso_v1_inside.png)
 
