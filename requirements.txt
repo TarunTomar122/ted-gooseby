@@ -1,0 +1,11 @@
+# CAD, checks and the MuJoCo twin (Python 3.11+). Training has its own setup: see docs/sim-and-training.md.
+build123d==0.13.0
+trimesh==5.2.1
+rtree==1.4.1
+shapely==2.2.0
+networkx==3.6.1
+scipy==1.17.1
+numpy==2.4.6
+mujoco==4.0.1
+pillow==13.0.0
+imageio==2.38.2

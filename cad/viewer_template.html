@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biped v1 (compact) assembly</title>
+<style>
+  :root { --bg:#f3f2ef; --ink:#1d1d1f; --muted:#6e6e73; --line:#d8d6d0; --panel:rgba(255,255,255,.88); }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+    font:14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  #c { position:fixed; inset:0; }
+  .panel { position:fixed; left:16px; top:16px; width:250px; background:var(--panel); backdrop-filter:blur(8px);
+    border:1px solid var(--line); border-radius:12px; padding:14px 16px; }
+  h1 { font-size:15px; margin:0 0 2px; }
+  .sub { color:var(--muted); font-size:12px; margin-bottom:12px; }
+  label { display:flex; align-items:center; gap:8px; margin:5px 0; cursor:pointer; }
+  .sw { width:10px; height:10px; border-radius:3px; display:inline-block; }
+  input[type=range] { width:100%; }
+  .row { margin-top:12px; }
+  .small { color:var(--muted); font-size:12px; }
+  #tip { position:fixed; pointer-events:none; background:#1d1d1f; color:#fff; font-size:12px; padding:4px 8px;
+    border-radius:6px; display:none; white-space:nowrap; }
+  #sel { position:fixed; right:16px; bottom:16px; background:var(--panel); border:1px solid var(--line);
+    border-radius:10px; padding:8px 12px; font-size:13px; display:none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="panel">
+  <h1>Biped v1 (compact)</h1>
+  <div class="sub">10 × STS3215 · printed parts in white PLA</div>
+  <label><input type="checkbox" data-g="printed" checked><span class="sw" style="background:#e9e7e1;border:1px solid #bbb"></span>Printed parts</label>
+  <label><input type="checkbox" data-g="servos" checked><span class="sw" style="background:#2a2a2c"></span>Servos</label>
+  <label><input type="checkbox" data-g="electronics" checked><span class="sw" style="background:#1f5133"></span>Electronics</label>
+  <label><input type="checkbox" data-g="wiring" checked><span class="sw" style="background:#c0392b"></span>Wiring</label>
+  <label><input type="checkbox" id="ghost"><span class="sw" style="background:transparent;border:1px dashed #999"></span>See-through shell</label>
+  <div class="row">Explode <input type="range" id="ex" min="0" max="1" step="0.01" value="0"></div>
+  <div class="row small">Drag to rotate · right-drag to pan · scroll to zoom · hover a part for its name, click to pin it.</div>
+</div>
+<div id="tip"></div>
+<div id="sel"></div>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const DATA = /*DATA*/null;
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf3f2ef);
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+const camera = new THREE.PerspectiveCamera(32, 1, 1, 5000);
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);   // CAD z-up -> three y-up
+const controls = new OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.target.set(0, 165, 0);
+camera.position.set(560, 360, 760);
+
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(300, 700, 400); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -300, right: 300, top: 300, bottom: -300, near: 10, far: 2000 });
+scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffffff, 0xd8d4cc, 0.6));
+const ground = new THREE.Mesh(new THREE.CircleGeometry(900, 64), new THREE.ShadowMaterial({ opacity: 0.12 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const b64 = (s, T) => { const bin = atob(s); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new T(u.buffer); };
+const meshes = [];
+for (const d of DATA) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(b64(d.v, Float32Array), 3));
+  g.setIndex(new THREE.BufferAttribute(b64(d.t, Uint32Array), 1));
+  g.computeVertexNormals();
+  const isPrinted = d.group === 'printed';
+  const mat = new THREE.MeshStandardMaterial({ color: d.color, roughness: isPrinted ? 0.62 : d.group === 'wiring' ? 0.5 : 0.45,
+                                               metalness: d.group === 'servos' && d.color === '#5b5c60' ? 0.5 : 0.0, side: THREE.DoubleSide });
+  const m = new THREE.Mesh(g, mat);
+  m.castShadow = true; m.receiveShadow = true;
+  m.userData = { name: d.name, group: d.group, ex: new THREE.Vector3(...d.ex), baseColor: new THREE.Color(d.color) };
+  root.add(m); meshes.push(m);
+}
+
+const vis = { printed: true, servos: true, electronics: true, wiring: true };
+document.querySelectorAll('input[data-g]').forEach(cb => cb.onchange = () => { vis[cb.dataset.g] = cb.checked; apply(); });
+document.getElementById('ghost').onchange = apply;
+document.getElementById('ex').oninput = apply;
+function apply() {
+  const ghost = document.getElementById('ghost').checked;
+  const k = +document.getElementById('ex').value;
+  for (const m of meshes) {
+    m.visible = vis[m.userData.group];
+    m.position.copy(m.userData.ex).multiplyScalar(k * 1.6);
+    const shellLike = m.userData.group === 'printed';
+    m.material.transparent = ghost && shellLike; m.material.opacity = ghost && shellLike ? 0.18 : 1;
+    m.material.depthWrite = !(ghost && shellLike);
+    m.castShadow = !(ghost && shellLike);
+  }
+}
+apply();
+
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = document.getElementById('tip'), sel = document.getElementById('sel');
+let hover = null, pinned = null;
+function pick(e) {
+  mouse.set(e.clientX / innerWidth * 2 - 1, -e.clientY / innerHeight * 2 + 1);
+  ray.setFromCamera(mouse, camera);
+  const hits = ray.intersectObjects(meshes.filter(m => m.visible && !(m.material.transparent)), false);
+  return hits.length ? hits[0].object : null;
+}
+function tint(m, on) { if (m) m.material.emissive = new THREE.Color(on ? 0x2266ff : 0x000000), m.material.emissiveIntensity = on ? 0.25 : 0; }
+canvas.addEventListener('pointermove', e => {
+  const m = pick(e);
+  if (m !== hover) { if (hover !== pinned) tint(hover, false); hover = m; if (m) tint(m, true); }
+  if (m) { tip.style.display = 'block'; tip.textContent = m.userData.name; tip.style.left = e.clientX + 14 + 'px'; tip.style.top = e.clientY + 10 + 'px'; }
+  else tip.style.display = 'none';
+});
+canvas.addEventListener('click', e => {
+  const m = pick(e);
+  if (pinned) tint(pinned, false);
+  pinned = m; if (m) { tint(m, true); sel.style.display = 'block'; sel.textContent = m.userData.name; } else sel.style.display = 'none';
+});
+
+function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
+addEventListener('resize', resize); resize();
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+window.__view = (az, el, dist, ex, ty = 165) => {   // used for screenshots: az/el in degrees
+  document.getElementById('ex').value = ex || 0; apply();
+  const r = dist || 650, a = az * Math.PI / 180, b = el * Math.PI / 180;
+  camera.position.set(r * Math.cos(b) * Math.sin(a), ty + r * Math.sin(b), r * Math.cos(b) * Math.cos(a));
+  controls.target.set(0, ty, 0); controls.update();
+};
+window.__ready = true;
+</script>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# Build log
+
+What happened, in order, including what went wrong. Newest at the bottom.
+
+## 17 Nov 2026: the first Ted
+
+The first design copied Open Duck Mini's leg layout (five joints per leg, no ankle roll) but used our own body. It was 321 mm tall, and a first standing policy in the twin could take a 0.4 m/s shove 97% of the time.
+
+**Lesson:** copying the proven leg layout saved weeks. We only designed what we wanted to be different.
+
+## 18 Nov: shorter and wider
+
+The first design looked "like it had surgery to be tall". Moving the hip pitch servo beside the hip roll servo, instead of under it, cut the height from 321 mm to 261 mm. The torso got its layout the same day: battery on its edge between the hip servos, a deck for the boards and a tether fin for a safety cord.
+
+## 19 Nov: the first fit test failed
+
+A small test print (a knee cradle, a hole coupon and a width comb) was too tight everywhere. We had drawn the servo from its 2D datasheet, 32.0 mm thick, but the real servo is 34.7 mm including a pad on its back. The printer also prints holes about 0.3 mm small.
+
+**Fix:** we stopped using the datasheet and measured from the real STS3215 3D model that the SO-101 arm uses. M3 holes are now drawn at 3.5 mm and M2 clearance holes at 2.4 mm, with 0.25 mm of clearance on every pocket.
+
+## 24 Nov: the twin found a design flaw
+
+The servo cable plugs collided with the plates as the joints turned, and the foot sat too far forward. Shin 38 → 50 mm, foot centred under the ankle, toe-up range 42° → 60°, and every cable now fits the stock 150 mm length. Before the fix, 1 of 192 scripted gaits survived in the twin. After it, 147 did.
+
+The same day we trained the first walking policy: 150 million steps in 81 minutes on a 2080 Ti. It walked, but rocked its head ±21°.
+
+**Lesson:** no ankle roll means a level body can't shift sideways at all. Ted has to rock over each hip to walk.
+
+## 25 Nov: a calmer walk, and the electronics order
+
+Three more training rounds (see [sim-and-training.md](sim-and-training.md)) brought the rock down from ±21° to ±6.5° without losing speed or turning. The electronics were ordered the same day.
+
+## 27 Nov: leg v2 didn't assemble
+
+The case screws floated 1.1–1.65 mm above the servo case, so they couldn't pull it tight. The flat walls of each part rested on two raised bumps on the servo (the label strip and a back pad) that our model didn't have.
+
+**Fix:** leg v3 adds rim lands and pockets over those bumps on every wall. We also wrote `cad/check_servo_fit.py`, which places the real servo mesh at every joint and measures every screw's gap, thread engagement and alignment before printing. Leg v3 printed and fits.
+
+## 30 Nov: the torso
+
+The torso was designed around real board sizes: Pi Zero 2 W 65 × 30, servo board 42 × 33, IMU 25.4 × 17.8. The battery was sized by holding it against a phone, at about 72 × 36 × 19 mm, and the bay allows 74 × 38 × 20. The datasheet showed the buck converter was 29 mm long, not the 23 mm we'd assumed, so it moved to the torso floor.
+
+A new check, `cad/check_torso_fit.py`, casts rays out of every face of every board and reports the free room. Every side has at least 0.2 mm.
+
+## 3 Dec: printed, waiting on servos
+
+All the white parts are printed. The black face panel prints next, and the last 4 servos are on the way. Next: wire the electronics on the bench, then assemble.
