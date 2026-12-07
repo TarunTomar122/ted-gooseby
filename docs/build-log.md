@@ -45,3 +45,11 @@ A new check, `cad/check_torso_fit.py`, casts rays out of every face of every boa
 ## 3 Dec: printed, waiting on servos
 
 All the white parts are printed. The black face panel prints next, and the last 4 servos are on the way. Next: wire the electronics on the bench, then assemble.
+
+## 7 Dec: the power chain works
+
+Only 2 of the last 4 servos arrived. A replacement pair is due 17–18 Dec, so for now there are 8 servos: enough for the left leg and the right hip.
+
+The power wiring is soldered: battery XT30 → 120 mm red → switch → 60 mm red to the servo board's +, and 150 mm black to its −. The Mini560 takes a 190 mm pair from the same two screws, and its 5 V output has two female jumpers for the Pi. With the battery plugged in, the switch reads 7–8.4 V when on and 0 V when off, and the Mini560 reads 5 V. The Pi's jumpers stay off until the Pi has a working SD card.
+
+**Lesson:** the switch in the drawer is a small slide switch, usually rated about 0.5 A. That's fine for bench tests, but walking with 10 servos draws several amps. It gets swapped for an MTS-102 toggle (6 A, 6 mm panel hole) before the first walk.
