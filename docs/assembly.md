@@ -17,7 +17,15 @@ Do all of this on the table first. It's much easier to fix a wire before it's in
    - Plug the IMU into pins 1 (3V3), 3 (SDA), 5 (SCL) and 9 (GND), and plug the depth sensor into the IMU's second STEMMA QT port.
    - Run `i2cdetect -y 1`. You should see `4a` (the IMU) and `29` (the depth sensor).
    - Plug one servo into the servo board and make it move.
-4. **Give every servo an ID (about 15 min).** Plug in one servo at a time and give each a unique ID, 1 to 10. Write the ID on a piece of tape on the servo.
+4. **Give every servo an ID (about 15 min).** Put the servo board's jumper on **B** (USB), power the board, plug in one servo at a time and run `python tools/servo_id.py set <id> --stay` (leave out `--stay` for a loose servo and it also turns to its middle, 2048). The tool also clears any calibration an SO-101 arm left in the servo. Write the ID on a piece of tape on the servo.
+
+   | ID | Joint | ID | Joint |
+   |---|---|---|---|
+   | 1 | left hip yaw | 6 | right hip yaw |
+   | 2 | left hip roll | 7 | right hip roll |
+   | 3 | left hip pitch | 8 | right hip pitch |
+   | 4 | left knee | 9 | right knee |
+   | 5 | left ankle | 10 | right ankle |
 5. **Mount everything in the torso (about 30 min).**
    - The battery stands on its long edge between the rails, held with the Velcro strap through the base plate slots.
    - The Pi and the servo board screw onto the deck standoffs with M2×6 screws.

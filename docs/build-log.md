@@ -53,3 +53,7 @@ Only 2 of the last 4 servos arrived. A replacement pair is due 17–18 Dec, so f
 The power wiring is soldered: battery XT30 → 120 mm red → switch → 60 mm red to the servo board's +, and 150 mm black to its −. The Mini560 takes a 190 mm pair from the same two screws, and its 5 V output has two female jumpers for the Pi. With the battery plugged in, the switch reads 7–8.4 V when on and 0 V when off, and the Mini560 reads 5 V. The Pi's jumpers stay off until the Pi has a working SD card.
 
 **Lesson:** the switch in the drawer is a small slide switch, usually rated about 0.5 A. That's fine for bench tests, but walking with 10 servos draws several amps. It gets swapped for an MTS-102 toggle (6 A, 6 mm panel hole) before the first walk.
+
+## 10 Dec: servo IDs
+
+Eight servos have their IDs: the hips and knees on both sides (1–4 and 6–9). The two ankles (5 and 10) wait for the last pair. The legs were already assembled, so `tools/servo_id.py --stay` sets each ID without turning the servo. Several readings sit close to the 4095 → 0 wrap (the right hip roll reads 56), so calibration will set a homing offset per joint before anything moves.
