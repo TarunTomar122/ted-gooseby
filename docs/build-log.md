@@ -57,3 +57,9 @@ The power wiring is soldered: battery XT30 → 120 mm red → switch → 60 mm r
 ## 10 Dec: servo IDs
 
 Eight servos have their IDs: the hips and knees on both sides (1–4 and 6–9). The two ankles (5 and 10) wait for the last pair. The legs were already assembled, so `tools/servo_id.py --stay` sets each ID without turning the servo. Several readings sit close to the 4095 → 0 wrap (the right hip roll reads 56), so calibration will set a homing offset per joint before anything moves.
+
+## 10 Dec: the Pi boots
+
+The first card was too slow and its first boot was interrupted, which corrupted it. The second card was full-size SD (the Pi takes microSD). The third worked. The Mac has no microSD slot, so the card stayed in the Pi and the Pi showed it to the Mac over USB (Raspberry Pi's `rpiboot` mass-storage gadget). Imager's write stopped at about 2 GB, so the image was copied to a spare partition at the far end of the card and written from the Pi itself, then checked byte for byte.
+
+A first-boot script set everything at once: user `ted` with an SSH key, the Wi-Fi, I2C, and the serial port for the servo bus. The usual automatic resize was left out (it was what broke the first card) and done by hand once Ted was online. Ted now answers at `ted.local`.
