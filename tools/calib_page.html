@@ -64,7 +64,7 @@ function build(rows){
       <button class="small" data-step="0.5">+</button>
       <button class="small" data-zero>Set zero</button>
     </div>
-    <div class="meta">Drag to <b>+10°</b>: Ted's + should mean <b>${r.hint}</b>.
+    <div class="meta"><button class="small" data-test>Test +8°</button> Ted's + means: <b>${r.hint}</b>. Did it do that, then come back?
       <button class="small" data-sign="1">✓ yes</button> <button class="small" data-sign="-1">✗ opposite</button> <span class="sgn"></span></div>
     <div class="meta"><span class="state">loose</span> · load <span class="load">0</span>% · <span class="vt"></span></div>`;
     (r.id<=5?document.getElementById('L'):document.getElementById('R')).appendChild(d);
@@ -76,6 +76,7 @@ function build(rows){
     s.addEventListener('change',()=>{post({cmd:'goto',id:r.id,deg:+s.value});setTimeout(()=>o.dragging=false,600);});
     d.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{
       s.value=(+s.value+ +b.dataset.step).toFixed(1);o.dragging=true;post({cmd:'goto',id:r.id,deg:+s.value});setTimeout(()=>o.dragging=false,600);}));
+    d.querySelector('[data-test]').addEventListener('click',()=>post({cmd:'test',id:r.id}));
     d.querySelectorAll('[data-sign]').forEach(b=>b.addEventListener('click',()=>post({cmd:'sign',id:r.id,sign:+b.dataset.sign})));
     d.querySelector('[data-zero]').addEventListener('click',async()=>{
       if(confirm('Make the pose right now the zero for '+r.name+'?')){await post({cmd:'set_zero',id:r.id});s.value=0;}});

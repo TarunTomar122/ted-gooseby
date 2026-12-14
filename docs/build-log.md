@@ -79,3 +79,7 @@ Ted now runs from its own battery: the Mini560 powers the Pi, and the Pi sees al
 1. **The hammer-on header wasn't making contact** on the edge row, so neither the 5 V nor the serial pins reached the Pi. Soldering the first 10 pins fixed both. A loopback test (pin 8 bridged to pin 10, then `pinctrl` toggling GPIO14 and reading GPIO15) showed it in a second.
 2. **The servo board is wired TX to TX and RX to RX**, as Waveshare's wiki says (Pi pin 8 to the board's TX, pin 10 to its RX).
 3. **The jumper has to be on A.** On B, the board's replies still reach the Pi, but the Pi's commands never reach the servos.
+
+## 14 Dec: Ted live in 3D
+
+`tools/ted_live.sh` starts a page that shows Ted's real pose in 3D, from the simulation's own meshes, about 14 times a second. Move a leg by hand and the model follows. Sliders move single joints (in simulation angles, clamped to the simulation's joint ranges), and buttons ramp both legs to the straight or crouch pose. A faint blue ghost shows the target while a joint is on its way. `sh tools/ted_live.sh mock` runs a pretend Ted, so the page works without the robot.

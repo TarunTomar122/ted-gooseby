@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ted Live</title>
+<style>
+:root{--bg:#f2f1ed;--panel:rgba(255,255,255,.9);--ink:#1d1d1f;--muted:#6e6d68;--line:#e2e0d9;--accent:#2f6fd6;--held:#1f9d55;--red:#d6332c;--track:#e6e4dd}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--panel:rgba(32,32,30,.9);--ink:#f1f0ea;--muted:#a3a29a;--line:#363530;--track:#3a3934}}
+:root[data-theme="dark"]{--bg:#171716;--panel:rgba(32,32,30,.9);--ink:#f1f0ea;--muted:#a3a29a;--line:#363530;--track:#3a3934}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
+#c{position:fixed;inset:0;display:block}
+.top{position:fixed;left:16px;top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 380px)}
+.brand{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.brand h1{font-size:16px;margin:0}
+.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;margin-top:2px}
+.dot{width:8px;height:8px;border-radius:50%;background:#aaa}
+.dot.live{background:var(--held);box-shadow:0 0 0 3px color-mix(in srgb,var(--held) 25%,transparent)}
+.dot.mock{background:#d4a017}
+.dot.off{background:var(--red)}
+button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(10px)}
+button:hover{border-color:var(--muted)}
+.relax{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.panel{position:fixed;right:16px;top:16px;bottom:16px;width:340px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px 16px;overflow-y:auto}
+.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 4px}
+.panel h2:first-child{margin-top:0}
+.j{padding:7px 0 9px;border-bottom:1px solid var(--line)}
+.j:last-child{border-bottom:0}
+.jh{display:flex;align-items:baseline;gap:8px}
+.jn{flex:1;font-weight:600}
+.jv{font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;min-width:64px;text-align:right}
+.tq{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;cursor:pointer;border:0;background:var(--track);color:var(--muted)}
+.tq.on{background:color-mix(in srgb,var(--held) 18%,transparent);color:var(--held)}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--accent)}
+.jf{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
+.hint{font-size:12px;color:var(--muted);margin-top:12px}
+.opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px}
+.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+@media (max-width:760px){.panel{top:auto;height:46%;left:16px;width:auto}.top{max-width:calc(100% - 32px)}}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="top">
+  <div class="brand"><h1>Ted live</h1><div class="status"><span class="dot" id="dot"></span><span id="st">connecting…</span></div></div>
+  <button class="relax" id="relax" title="Space">Relax all</button>
+  <button data-pose="zero">Straight</button>
+  <button data-pose="crouch">Crouch</button>
+</div>
+<div class="panel">
+  <h2>Left leg</h2><div id="L"></div>
+  <h2>Right leg</h2><div id="R"></div>
+  <div class="opts">
+    <label><input type="checkbox" id="ghost" checked> Show target</label>
+    <label><input type="checkbox" id="floor" checked> Stand on floor</label>
+  </div>
+  <p class="hint">Angles match the simulation. Drag a slider to move that joint, or click its <b>loose</b> tag to stiffen it where it is. Move Ted by hand and the model follows. <b>Space</b> relaxes everything.</p>
+</div>
+<div id="msg"></div>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+const JOINTS = [
+  [1,'l_hip_yaw','Hip yaw'],[2,'l_hip_roll','Hip roll'],[3,'l_hip_pitch','Hip pitch'],[4,'l_knee','Knee'],[5,'l_ankle','Ankle'],
+  [6,'r_hip_yaw','Hip yaw'],[7,'r_hip_roll','Hip roll'],[8,'r_hip_pitch','Hip pitch'],[9,'r_knee','Knee'],[10,'r_ankle','Ankle']];
+const POSES = {
+  zero:   {1:0,2:0,3:0,4:0,5:0,6:0,7:0,8:0,9:0,10:0},
+  crouch: {1:0,2:0,3:-31.5,4:63,5:-31.5,6:0,7:0,8:-31.5,9:63,10:-31.5}};
+const D2R = Math.PI/180;
+
+// ---------- scene ----------
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene();
+const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+const bg = new THREE.Color(dark ? 0x171716 : 0xf2f1ed);
+scene.background = bg;
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 20);
+camera.position.set(0.5, 0.3, 0.58);
+const controls = new OrbitControls(camera, canvas);
+controls.target.set(0, 0.13, 0); controls.enableDamping = true; controls.minDistance = 0.15; controls.maxDistance = 2.5;
+const sun = new THREE.DirectionalLight(0xffffff, 1.6);
+sun.position.set(0.6, 1.2, 0.5); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left:-.4,right:.4,top:.4,bottom:-.4,near:.1,far:3});
+sun.shadow.radius = 4; sun.shadow.bias = -0.0005;
+scene.add(sun, new THREE.HemisphereLight(0xffffff, dark ? 0x222220 : 0xcfcdc5, 0.6));
+const ground = new THREE.Mesh(new THREE.CircleGeometry(1.2, 64), new THREE.ShadowMaterial({opacity: dark ? .45 : .16}));
+ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(1.2, 24, dark ? 0x3a3934 : 0xd6d4cc, dark ? 0x2a2927 : 0xe3e1da);
+grid.material.transparent = true; grid.material.opacity = .8; scene.add(grid);
+
+// MuJoCo is z-up; three.js is y-up.
+const world = new THREE.Group(); world.rotation.x = -Math.PI/2; scene.add(world);
+
+const q = a => new THREE.Quaternion(a[1], a[2], a[3], a[0]);
+function build(model, geos, ghost) {
+  const root = new THREE.Group(); const joints = {}; const links = {}; const nodes = [];
+  const mats = new Map();
+  const mat = rgba => {
+    const k = ghost ? 'g' : rgba.join(',');
+    if (!mats.has(k)) mats.set(k, ghost
+      ? new THREE.MeshBasicMaterial({color: 0x2f6fd6, transparent:true, opacity:.14, depthWrite:false})
+      : new THREE.MeshStandardMaterial({color: new THREE.Color(rgba[0], rgba[1], rgba[2]).convertSRGBToLinear(),
+          roughness: rgba[0] > .5 ? .62 : .45, metalness: rgba[0] > .5 ? 0 : .15}));
+    return mats.get(k);
+  };
+  model.bodies.forEach((b, idx) => {
+    const body = new THREE.Group(); body.position.fromArray(b.pos); body.quaternion.copy(q(b.quat));
+    const jn = new THREE.Group(); body.add(jn);
+    (b.parent < 0 ? root : nodes[b.parent]).add(body);
+    nodes[idx] = jn;
+    if (b.joint) { joints[b.joint.name] = {node: jn, axis: new THREE.Vector3().fromArray(b.joint.axis), range: b.joint.range}; links[b.joint.name] = []; }
+    jn.userData.joint = b.joint ? b.joint.name : null;
+  });
+  model.geoms.forEach(g => {
+    const geo = g.mesh ? geos[g.mesh] : new THREE.BoxGeometry(...g.box);
+    const m = new THREE.Mesh(geo, mat(g.rgba));
+    m.position.fromArray(g.pos); m.quaternion.copy(q(g.quat));
+    if (!ghost) { m.castShadow = true; m.receiveShadow = true; }
+    const jn = nodes[g.body]; jn.add(m);
+    if (jn.userData.joint) links[jn.userData.joint].push(m);
+    if (/sole/.test(g.mesh || '')) m.userData.sole = true;
+  });
+  return {root, joints, links};
+}
+function setPose(robot, deg) {
+  for (const [name, j] of Object.entries(robot.joints)) {
+    const d = deg[name]; if (d == null) continue;
+    j.node.quaternion.setFromAxisAngle(j.axis, d * D2R);
+  }
+}
+const _box = new THREE.Box3();
+function lowestZ(robot) {     // lowest point of the soles, in the robot's (z-up) frame
+  robot.root.updateMatrixWorld(true);
+  let z = Infinity;
+  robot.root.traverse(o => { if (o.userData.sole) { _box.setFromObject(o); z = Math.min(z, _box.min.y); } });
+  return z;
+}
+
+let robot, ghostBot, model;
+const live = {}; const goal = {}; const held = {};
+async function load() {
+  model = await (await fetch('/twin/model.json')).json();
+  const buf = await (await fetch('/twin/mesh.bin')).arrayBuffer();
+  const geos = {};
+  for (const m of model.meshes) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(buf, m.vOff, m.vCount * 3), 3));
+    g.setIndex(new THREE.BufferAttribute(m.fType === 'u2' ? new Uint16Array(buf, m.fOff, m.fCount * 3) : new Uint32Array(buf, m.fOff, m.fCount * 3), 1));
+    const flat = g.toNonIndexed(); flat.computeVertexNormals(); geos[m.name] = flat;
+  }
+  robot = build(model, geos, false); ghostBot = build(model, geos, true);
+  world.add(robot.root); world.add(ghostBot.root);
+  buildPanel();
+}
+
+// ---------- panel ----------
+const rows = {};
+function buildPanel() {
+  for (const [id, name, label] of JOINTS) {
+    const r = robot.joints[name].range.map(x => x / D2R);
+    const el = document.createElement('div'); el.className = 'j';
+    el.innerHTML = `<div class="jh"><span class="jn">${label}</span><button class="tq">loose</button><span class="jv">—</span></div>
+      <input type="range" min="${r[0].toFixed(1)}" max="${r[1].toFixed(1)}" step="0.5" value="0">
+      <div class="jf"><span>${r[0].toFixed(0)}°</span><span>ID ${id}</span><span>${r[1].toFixed(0)}°</span></div>`;
+    document.getElementById(id <= 5 ? 'L' : 'R').appendChild(el);
+    const s = el.querySelector('input'), tq = el.querySelector('.tq');
+    const row = rows[id] = {el, s, tq, v: el.querySelector('.jv'), drag: 0, last: 0, name};
+    const send = force => { const t = performance.now(); if (force || t - row.last > 70) { row.last = t; post({cmd: 'set', id, deg: +s.value}); } };
+    s.addEventListener('pointerdown', () => { row.drag = Infinity; });
+    s.addEventListener('input', () => { row.drag = Infinity; row.v.textContent = fmt(+s.value); goal[name] = +s.value; send(false); });
+    s.addEventListener('change', () => { send(true); row.drag = performance.now() + 700; });
+    tq.addEventListener('click', () => post(held[name] ? {cmd: 'relax', id} : {cmd: 'hold', id}));
+    el.addEventListener('pointerenter', () => highlight(name, true));
+    el.addEventListener('pointerleave', () => highlight(name, false));
+  }
+}
+const fmt = d => (d > 0 ? '+' : '') + d.toFixed(1) + '°';
+function highlight(name, on) {
+  for (const m of robot.links[name]) {
+    if (on) { m.userData.mat = m.material; m.material = m.material.clone(); m.material.emissive = new THREE.Color(0x2f6fd6); m.material.emissiveIntensity = .55; }
+    else if (m.userData.mat) { m.material.dispose(); m.material = m.userData.mat; }
+  }
+}
+
+// ---------- server ----------
+const msgEl = document.getElementById('msg'); let msgT;
+function toast(t) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, 2500); }
+async function post(body) {
+  try {
+    const j = await (await fetch('/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json();
+    if (j.error) toast(j.error);
+  } catch (e) { toast('Ted is not answering'); }
+}
+document.getElementById('relax').onclick = () => post({cmd: 'relax_all'});
+document.querySelectorAll('[data-pose]').forEach(b => b.onclick = () => post({cmd: 'pose', targets: POSES[b.dataset.pose], seconds: 2.5}));
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); post({cmd: 'relax_all'}); } });
+
+const dot = document.getElementById('dot'), st = document.getElementById('st');
+let hz = 0, frames = 0, lastHz = performance.now(), failing = 0;
+async function poll() {
+  try {
+    const s = await (await fetch('/live', {cache: 'no-store'})).json();
+    failing = 0; frames++;
+    for (const j of s.joints) {
+      if (j.deg != null) live[j.joint] = j.deg;
+      held[j.joint] = j.held;
+      if (j.goal != null) goal[j.joint] = j.goal; else delete goal[j.joint];
+      const row = rows[j.id]; if (!row) continue;
+      row.tq.textContent = j.held ? 'held' : 'loose'; row.tq.classList.toggle('on', j.held);
+      if (performance.now() > row.drag && j.deg != null) { row.s.value = j.deg; row.v.textContent = fmt(j.deg); }
+      row.el.style.opacity = j.deg == null ? .45 : 1;
+    }
+    const t = performance.now();
+    if (t - lastHz > 1000) { hz = frames * 1000 / (t - lastHz); frames = 0; lastHz = t; }
+    dot.className = 'dot ' + (s.mock ? 'mock' : 'live');
+    st.textContent = s.mock ? `pretend Ted (no robot) · ${hz.toFixed(0)} Hz` : `live · ${hz.toFixed(0)} Hz`;
+  } catch (e) {
+    if (++failing > 3) { dot.className = 'dot off'; st.textContent = 'Ted is not answering'; }
+  }
+  setTimeout(poll, 60);
+}
+
+// ---------- render ----------
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); camera.aspect = w / h;
+  // Centre Ted in the space left of the panel on wide screens.
+  if (w > 760) camera.setViewOffset(w, h, 186, 0, w, h); else camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize); resize();
+const ghostBox = document.getElementById('ghost'), floorBox = document.getElementById('floor');
+function frame() {
+  requestAnimationFrame(frame);
+  if (robot) {
+    setPose(robot, live);
+    const g = {...live, ...goal};
+    setPose(ghostBot, g);
+    const anyGoal = Object.keys(goal).some(k => Math.abs(goal[k] - (live[k] ?? 0)) > 1.5);
+    ghostBot.root.visible = ghostBox.checked && anyGoal;
+    // Torso height: stand on the floor (lowest sole at z=0), or hang at the design height.
+    let z = 0;
+    if (floorBox.checked) { robot.root.position.z = 0; z = -lowestZ(robot); }
+    robot.root.position.z = z; ghostBot.root.position.z = z;
+  }
+  controls.update(); renderer.render(scene, camera);
+}
+load().then(() => { poll(); }).catch(e => { st.textContent = 'could not load the model: ' + e; });
+frame();
+</script>
+</body>
+</html>

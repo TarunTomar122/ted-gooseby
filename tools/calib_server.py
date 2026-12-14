@@ -1,4 +1,7 @@
-"""Ted's zero-pose fine-tuning page: http://localhost:8771
+"""Ted's servo server: the live 3D page (http://localhost:8771/twin) and the zero-tuning page (/).
+
+Run it on the Pi (servo board jumper on A) or on a computer (jumper on B, USB). With no servo board,
+or with TED_MOCK=1, it runs a pretend Ted so the pages can be tried without the robot.
 
 Wiring: servo board jumper on B (USB), board powered, both leg chains plugged in. Hang Ted from the tether.
 
@@ -23,11 +26,13 @@ import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import os
+
 from servo_id import (ADDR_ACC, ADDR_GOAL, ADDR_LOCK, ADDR_MAX, ADDR_MIN, ADDR_OFS, ADDR_POS,
                       ADDR_SPEED, ADDR_TEMP, ADDR_TORQUE, ADDR_VOLT, TED_IDS, open_bus)
 
 ROOT = Path(__file__).resolve().parent.parent
-CAL = ROOT / "calibration_zero.json"
+CAL = Path(os.environ.get("TED_CAL", ROOT / "calibration_zero.json"))
 ADDR_TORQUE_LIMIT, ADDR_LOAD = 48, 60
 MID, STEPS = 2048, 4096
 TORQUE_LIMIT = 300          # of 1000
@@ -36,7 +41,61 @@ SPEED, ACC = 150, 10        # steps/s (~13 deg/s), gentle acceleration
 SIM_RANGE = {"hip yaw": 0.4363, "hip roll": 0.6109, "hip pitch": 2.0071, "knee": 1.4835, "ankle": 1.0036}
 IDS = list(range(1, 11))
 
-port, ph, port_name = open_bus()
+class MockPH:
+    """A pretend servo bus: 10 STS3215 control tables. Present = raw - offset; with torque on, raw walks to
+    goal + offset at the set speed. Lets the pages run with no robot (TED_MOCK=1 or no board found)."""
+
+    def __init__(self):
+        self.t = {i: {ADDR_POS: 2048, ADDR_GOAL: 2048, ADDR_TORQUE: 0, ADDR_OFS: 0, ADDR_SPEED: 0, ADDR_VOLT: 74,
+                      ADDR_TEMP: 25, ADDR_LOAD: 0, ADDR_MIN: 0, ADDR_MAX: 4095, "raw": 2048} for i in IDS}
+        threading.Thread(target=self._run, daemon=True).start()
+
+    def _run(self):
+        time.sleep(0.5)
+        while True:
+            time.sleep(0.02)
+            for r in self.t.values():
+                ofs = dec_ofs(r[ADDR_OFS])
+                if r[ADDR_TORQUE]:
+                    want = (r[ADDR_GOAL] + ofs) % STEPS
+                    d = (want - r["raw"] + 2048) % STEPS - 2048
+                    stepmax = max(1, (r[ADDR_SPEED] or 150) * 0.02)
+                    r["raw"] = (r["raw"] + max(-stepmax, min(stepmax, d))) % STEPS
+                r[ADDR_POS] = int(round(r["raw"] - ofs)) % STEPS
+
+    def ping(self, port, i):
+        return 0, (0 if i in self.t else -6), 0
+
+    def read1ByteTxRx(self, port, i, a):
+        return (self.t[i].get(a, 0), 0, 0) if i in self.t else (0, -6, 0)
+
+    read2ByteTxRx = read1ByteTxRx
+
+    def write1ByteTxRx(self, port, i, a, v):
+        if i in self.t:
+            self.t[i][a] = v
+            if a == ADDR_OFS:
+                self.t[i][ADDR_POS] = int(round(self.t[i]["raw"] - dec_ofs(v))) % STEPS
+        return 0, 0
+
+    write2ByteTxRx = write1ByteTxRx
+
+
+MOCK = os.environ.get("TED_MOCK") == "1"
+if not MOCK:
+    try:
+        port, ph, port_name = open_bus()
+    except SystemExit as e:
+        print(e, "-> running a pretend Ted (mock).")
+        MOCK = True
+if MOCK:
+    port, ph, port_name = None, MockPH(), "mock"
+    if "TED_CAL" not in os.environ:          # never touch the real calibration file from a pretend Ted
+        import shutil
+        import tempfile
+        mock_cal = Path(tempfile.gettempdir()) / "ted_mock_calibration.json"
+        shutil.copy(CAL, mock_cal)
+        CAL = mock_cal
 lock = threading.Lock()
 goal = {}                   # id -> goal while held
 
@@ -164,6 +223,36 @@ def goto(i, deg):
     goal[i] = g
 
 
+def shift_zero(i, deg):
+    """Move joint i's zero by deg (servo degrees): readings drop by deg. Torque off while writing."""
+    cal = load_cal()
+    was_held = i in goal
+    wr1(i, ADDR_TORQUE, 0)
+    goal.pop(i, None)
+    time.sleep(0.05)
+    old = dec_ofs(rd2(i, ADDR_OFS) or 0)
+    c = cal["raw_zero"][str(i)].get("conv", 1)
+    new = old + c * round(deg * STEPS / 360)
+    write_offset(i, new)
+    cal["raw_zero"][str(i)]["offset"] = new
+    cal["raw_zero"][str(i)]["raw"] = (MID + c * new) % STEPS
+    save_cal(cal)
+    if was_held:
+        hold(i)
+
+
+TEST_DEG = 8
+
+
+def test(i):
+    """Move to +TEST_DEG, wait, come back to 0 and keep holding."""
+    with lock:
+        goto(i, TEST_DEG)
+    time.sleep(2.5)
+    with lock:
+        goto(i, 0)
+
+
 def set_zero(i):
     cal = load_cal()
     was_held = i in goal
@@ -182,7 +271,7 @@ def set_zero(i):
         hold(i)
 
 
-HINT = {"hip yaw": "toes turn towards Ted's left", "hip roll": "foot swings out to Ted's left",
+HINT = {"hip yaw": "toes turn towards Ted's left", "hip roll": "foot swings towards Ted's left side",
         "hip pitch": "foot swings backwards", "knee": "knee bends (foot goes back)", "ankle": "toes point down"}
 
 
@@ -215,6 +304,91 @@ def state():
     return {"rows": rows, "offsets_stored": cal.get("offsets_stored")}
 
 
+# ---- live 3D page -------------------------------------------------------------------------------
+SIM_JOINT = {1: "l_hip_yaw", 2: "l_hip_roll", 3: "l_hip_pitch", 4: "l_knee", 5: "l_ankle",
+             6: "r_hip_yaw", 7: "r_hip_roll", 8: "r_hip_pitch", 9: "r_knee", 10: "r_ankle"}
+TWIN = Path(__file__).parent / "twin"
+SIM_LIMITS = {}                         # sim joint name -> (lo, hi) in degrees, from tools/twin/model.json
+try:
+    for b in json.loads((TWIN / "model.json").read_text())["bodies"]:
+        if b["joint"]:
+            SIM_LIMITS[b["joint"]["name"]] = tuple(math.degrees(x) for x in b["joint"]["range"])
+except FileNotFoundError:
+    pass
+signs = {}
+sync = None
+
+
+def load_signs():
+    cal = load_cal()
+    for i in IDS:
+        signs[i] = cal["raw_zero"][str(i)].get("sign") or 1
+
+
+def positions():
+    """Present positions of all servos in one bus transaction (sync read); None for a servo that didn't answer."""
+    global sync
+    if MOCK:
+        return {i: ph.t[i][ADDR_POS] for i in IDS}
+    from scservo_sdk import GroupSyncRead
+    if sync is None:
+        sync = GroupSyncRead(port, ph, ADDR_POS, 2)
+        for i in IDS:
+            sync.addParam(i)
+    try:
+        sync.txRxPacket()
+    except IndexError:
+        pass
+    return {i: (sync.getData(i, ADDR_POS, 2) if sync.isAvailable(i, ADDR_POS, 2) else None) for i in IDS}
+
+
+def sim_deg(i, p):
+    return None if p is None else round(signs[i] * (p - MID) * 360 / STEPS, 2)
+
+
+def set_sim(i, deg):
+    """Hold joint i at a sim angle (degrees), clamped to the sim joint range."""
+    lo, hi = SIM_LIMITS.get(SIM_JOINT[i], (-90, 90))
+    deg = max(lo, min(hi, deg))
+    goto(i, signs[i] * deg)
+
+
+ramp_gen = 0
+
+
+def ramp(targets, seconds):
+    """Move the given joints (id -> sim deg) together, smoothly, over `seconds`. A newer ramp cancels this one."""
+    global ramp_gen
+    ramp_gen += 1
+    me = ramp_gen
+    with lock:
+        now = positions()
+    start = {i: (sim_deg(i, now[i]) if now[i] is not None else 0.0) for i in targets}
+    n = max(1, int(seconds / 0.05))
+    for k in range(1, n + 1):
+        if me != ramp_gen:
+            return
+        a = k / n
+        a = a * a * (3 - 2 * a)          # smooth start and stop
+        with lock:
+            for i, t in targets.items():
+                set_sim(i, start[i] + a * (t - start[i]))
+        time.sleep(0.05)
+
+
+def live():
+    with lock:
+        p = positions()
+    return {"t": time.time(), "mock": MOCK,
+            "joints": [{"id": i, "joint": SIM_JOINT[i], "deg": sim_deg(i, p[i]), "held": i in goal,
+                        "goal": sim_deg(i, goal[i]) if i in goal else None} for i in IDS]}
+
+
+def stop_ramps():
+    global ramp_gen
+    ramp_gen += 1
+
+
 PAGE = (Path(__file__).parent / "calib_page.html").read_text()
 
 
@@ -235,6 +409,20 @@ class H(BaseHTTPRequestHandler):
             return self.send(PAGE, "text/html; charset=utf-8")
         if self.path == "/state":
             return self.send(state())
+        if self.path == "/live":
+            return self.send(live())
+        if self.path in ("/twin", "/twin/"):
+            return self.send((TWIN / "twin.html").read_text(), "text/html; charset=utf-8")
+        if self.path == "/twin/model.json":
+            return self.send((TWIN / "model.json").read_text())
+        if self.path == "/twin/mesh.bin":
+            body = (TWIN / "mesh.bin").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "max-age=3600")
+            self.end_headers()
+            return self.wfile.write(body)
         self.send_error(404)
 
     def do_POST(self):
@@ -246,13 +434,31 @@ class H(BaseHTTPRequestHandler):
         if moving and not cal.get("offsets_stored"):
             return self.send({"error": "Store offsets first."})
         res = {"ok": True}
+        if cmd == "test":
+            if not cal.get("offsets_stored"):
+                return self.send({"error": "Store offsets first."})
+            threading.Thread(target=test, args=(i,), daemon=True).start()
+            return self.send(res)
+        if cmd == "pose":
+            if not cal.get("offsets_stored"):
+                return self.send({"error": "Store offsets first."})
+            targets = {int(k): float(v) for k, v in req["targets"].items()}
+            threading.Thread(target=ramp, args=(targets, float(req.get("seconds", 2.0))), daemon=True).start()
+            return self.send(res)
         if cmd == "store_offsets":
             res["result"] = store_offsets()
             return self.send(res)
+        if cmd in ("relax_all", "relax", "set"):
+            stop_ramps()
         with lock:
             if cmd == "relax_all":
                 for j in IDS:
                     relax(j)
+            elif cmd == "set":
+                if not cal.get("offsets_stored"):
+                    res = {"error": "Store offsets first."}
+                else:
+                    set_sim(i, float(req["deg"]))
             elif cmd == "relax":
                 relax(i)
             elif cmd == "hold":
@@ -262,8 +468,11 @@ class H(BaseHTTPRequestHandler):
                     hold(j)
             elif cmd == "nudge":
                 nudge(i, float(req["deg"]))
+            elif cmd == "shift_zero":
+                shift_zero(i, float(req["deg"]))
             elif cmd == "sign":
                 set_sign(i, req["sign"])
+                load_signs()
             elif cmd == "goto":
                 goto(i, float(req["deg"]))
             elif cmd == "set_zero":
@@ -274,7 +483,8 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
-    print(f"Board on {port_name}. Open http://localhost:8771")
+    load_signs()
+    print(f"Board on {port_name}. Open http://localhost:8771/twin (3D) or http://localhost:8771 (zero tuning)")
     try:
         ThreadingHTTPServer(("127.0.0.1", 8771), H).serve_forever()
     finally:

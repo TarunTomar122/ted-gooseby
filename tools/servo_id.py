@@ -33,7 +33,7 @@ ADDR_POS, ADDR_VOLT, ADDR_TEMP = 56, 62, 63
 
 def open_bus():
     ports = sorted(glob.glob("/dev/cu.usbmodem*") + glob.glob("/dev/cu.usbserial*")
-                   + glob.glob("/dev/cu.wchusbserial*") + glob.glob("/dev/ttyACM*") + glob.glob("/dev/ttyUSB*"))
+                   + glob.glob("/dev/cu.wchusbserial*") + glob.glob("/dev/ttyACM*") + glob.glob("/dev/ttyUSB*")) + glob.glob("/dev/ttyAMA0")  # Pi serial pins
     if not ports:
         sys.exit("No servo board found. Check the USB cable (data cable, not charge-only).")
     for p in ports:
