@@ -63,3 +63,7 @@ Eight servos have their IDs: the hips and knees on both sides (1–4 and 6–9).
 The first card was too slow and its first boot was interrupted, which corrupted it. The second card was full-size SD (the Pi takes microSD). The third worked. The Mac has no microSD slot, so the card stayed in the Pi and the Pi showed it to the Mac over USB (Raspberry Pi's `rpiboot` mass-storage gadget). Imager's write stopped at about 2 GB, so the image was copied to a spare partition at the far end of the card and written from the Pi itself, then checked byte for byte.
 
 A first-boot script set everything at once: user `ted` with an SSH key, the Wi-Fi, I2C, and the serial port for the servo bus. The usual automatic resize was left out (it was what broke the first card) and done by hand once Ted was online. Ted now answers at `ted.local`.
+
+## 14 Dec: all ten IDs
+
+The last two servos arrived and became the ankles, 5 (left) and 10 (right). They weren't in the legs yet, so the tool also turned each one to its middle (2048) before the foot goes on. Fit each foot flat at that position, and "middle" then means "foot flat".
