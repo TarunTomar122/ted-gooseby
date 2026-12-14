@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ted Zero Tuning</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--ink:#1d1d1b;--muted:#6b6a64;--line:#e6e4dc;--red:#d6332c;--green:#1f9d55;--blue:#2f6fd6}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#161614;--card:#22221f;--ink:#f1f0ea;--muted:#a3a29a;--line:#34332f}}
+:root[data-theme="dark"]{--bg:#161614;--card:#22221f;--ink:#f1f0ea;--muted:#a3a29a;--line:#34332f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,system-ui,sans-serif}
+main{max-width:900px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px}
+.top{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:16px}
+button{font:inherit;border:0;border-radius:10px;padding:8px 12px;cursor:pointer;background:var(--line);color:var(--ink)}
+.relax{background:var(--red);color:#fff;font-weight:700;font-size:18px;padding:12px 24px}
+.legs{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.legs{grid-template-columns:1fr}}
+.leg{background:var(--card);border-radius:14px;padding:14px}
+.leg h2{font-size:17px;margin:0 0 8px}
+.j{padding:10px 0;border-top:1px solid var(--line)}
+.j:first-of-type{border-top:0}
+.head{display:flex;justify-content:space-between;align-items:baseline}
+.name{font-weight:600}
+.deg{font-variant-numeric:tabular-nums;font-weight:700;font-size:20px}
+.row{display:flex;gap:6px;align-items:center;margin-top:6px}
+input[type=range]{flex:1;accent-color:var(--blue);height:28px}
+.small{padding:5px 9px;font-size:14px}
+.meta{font-size:13px;color:var(--muted);margin-top:4px}
+.held{color:var(--green);font-weight:700}
+#msg{color:var(--muted);min-height:22px}
+</style>
+</head>
+<body>
+<main>
+<h1>Ted zero tuning</h1>
+<p class="sub">Drag a slider and that joint moves there slowly at low strength. The number is degrees from zero. Press <b>Space</b> to relax everything.</p>
+<div class="top">
+  <button class="relax" onclick="post({cmd:'relax_all'})">RELAX ALL</button>
+  <span id="msg"></span>
+</div>
+<div class="legs">
+  <div class="leg"><h2>Left leg</h2><div id="L"></div></div>
+  <div class="leg"><h2>Right leg</h2><div id="R"></div></div>
+</div>
+</main>
+<script>
+const J={}; let built=false;
+async function post(body){
+  try{
+    const j=await (await fetch('/',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})).json();
+    document.getElementById('msg').textContent=j.error?('⚠ '+j.error):'';
+  }catch(e){document.getElementById('msg').textContent='⚠ server not answering'}
+}
+function build(rows){
+  for(const r of rows){
+    const d=document.createElement('div');d.className='j';
+    d.innerHTML=`<div class="head"><span class="name">${r.id} · ${r.name.replace(/^(left|right) /,'')}</span><span class="deg">0.0°</span></div>
+    <div class="row">
+      <button class="small" data-step="-0.5">−</button>
+      <input type="range" min="${-r.lim}" max="${r.lim}" step="0.1" value="0">
+      <button class="small" data-step="0.5">+</button>
+      <button class="small" data-zero>Set zero</button>
+    </div>
+    <div class="meta">Drag to <b>+10°</b>: Ted's + should mean <b>${r.hint}</b>.
+      <button class="small" data-sign="1">✓ yes</button> <button class="small" data-sign="-1">✗ opposite</button> <span class="sgn"></span></div>
+    <div class="meta"><span class="state">loose</span> · load <span class="load">0</span>% · <span class="vt"></span></div>`;
+    (r.id<=5?document.getElementById('L'):document.getElementById('R')).appendChild(d);
+    const s=d.querySelector('input');
+    const o={el:d,slider:s,dragging:false,last:0};J[r.id]=o;
+    const go=()=>{const now=Date.now();if(now-o.last>80){o.last=now;post({cmd:'goto',id:r.id,deg:+s.value});}};
+    s.addEventListener('pointerdown',()=>o.dragging=true);
+    s.addEventListener('input',()=>{o.dragging=true;d.querySelector('.deg').textContent=(+s.value).toFixed(1)+'°';go();});
+    s.addEventListener('change',()=>{post({cmd:'goto',id:r.id,deg:+s.value});setTimeout(()=>o.dragging=false,600);});
+    d.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{
+      s.value=(+s.value+ +b.dataset.step).toFixed(1);o.dragging=true;post({cmd:'goto',id:r.id,deg:+s.value});setTimeout(()=>o.dragging=false,600);}));
+    d.querySelectorAll('[data-sign]').forEach(b=>b.addEventListener('click',()=>post({cmd:'sign',id:r.id,sign:+b.dataset.sign})));
+    d.querySelector('[data-zero]').addEventListener('click',async()=>{
+      if(confirm('Make the pose right now the zero for '+r.name+'?')){await post({cmd:'set_zero',id:r.id});s.value=0;}});
+  }
+  built=true;
+}
+async function refresh(){
+  try{
+    const st=await (await fetch('/state')).json();
+    if(!built)build(st.rows);
+    for(const r of st.rows){
+      const o=J[r.id];if(!o||r.deg===null)continue;
+      if(!o.dragging){o.slider.value=r.deg;o.el.querySelector('.deg').textContent=(r.deg>0?'+':'')+r.deg.toFixed(1)+'°';}
+      const stEl=o.el.querySelector('.state');stEl.textContent=r.held?'held':'loose';stEl.className='state'+(r.held?' held':'');
+      o.el.querySelector('.sgn').textContent=r.sign===1?'saved: matches':r.sign===-1?'saved: opposite':'';
+      o.el.querySelector('.load').textContent=r.load===null?'—':r.load.toFixed(0);
+      o.el.querySelector('.vt').textContent=r.volt.toFixed(1)+' V, '+r.temp+' °C';
+    }
+  }catch(e){document.getElementById('msg').textContent='⚠ server not answering'}
+}
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();post({cmd:'relax_all'})}});
+refresh();setInterval(refresh,400);
+</script>
+</body>
+</html>

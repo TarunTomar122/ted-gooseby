@@ -67,3 +67,7 @@ A first-boot script set everything at once: user `ted` with an SSH key, the Wi-F
 ## 14 Dec: all ten IDs
 
 The last two servos arrived and became the ankles, 5 (left) and 10 (right). They weren't in the legs yet, so the tool also turned each one to its middle (2048) before the foot goes on. Fit each foot flat at that position, and "middle" then means "foot flat".
+
+## 14 Dec: zero pose
+
+With the legs straight, a read-only scan recorded each joint's reading as its zero. Then each servo got a homing offset so its zero reads 2048, the middle of the encoder, plus angle limits around it. Before that, three joints sat right at the 4095 → 0 wrap, where a small move could have spun the servo almost a full turn the wrong way. The final few degrees were tuned on a slider page (`tools/calib_server.py`) with Ted hanging from the tether and a phone level on each leg part.
