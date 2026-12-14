@@ -6,14 +6,14 @@ This guide is being written as Ted is built, so it grows with each step we finis
 
 Do all of this on the table first. It's much easier to fix a wire before it's inside the torso.
 
-1. **Set up the Pi (about 30 min).** Flash Raspberry Pi OS Lite onto the microSD card with Raspberry Pi Imager, entering your Wi-Fi and turning on SSH in its settings. Boot the Pi, run `sudo raspi-config` and turn on the serial port (no login shell over serial) and I2C. Hammer the GPIO header on.
+1. **Set up the Pi (about 30 min).** Flash Raspberry Pi OS Lite onto the microSD card with Raspberry Pi Imager, entering your Wi-Fi and turning on SSH in its settings. Boot the Pi, run `sudo raspi-config` and turn on the serial port (no login shell over serial) and I2C. Hammer the GPIO header on, then solder at least the first 10 pins: ours didn't make contact without solder.
 2. **Solder (about 60 min).**
    - XT30 plug, then the switch, then the servo board's power input, all in 18 AWG wire. Lengths are in [electronics.md](electronics.md).
    - The Mini560's input wires (22 AWG, from the servo board's power input) and two female jumpers on its 5 V output.
    - **Before the buck converter touches the Pi:** power it from the battery and check 5.0–5.2 V on its output with a multimeter.
    - The depth sensor's header pins, if it came without them.
 3. **Bench test (about 30 min).**
-   - Wire the Pi to the servo board: pin 8 (TX), pin 10 (RX) and pin 14 (GND). The servo board's jumper goes on **A**.
+   - Wire the Pi to the servo board: pin 8 to the board's **TX**, pin 10 to its **RX** (TX to TX, as Waveshare says). The ground is shared through the buck converter; add a GND wire only if the Pi runs from USB. The servo board's jumper goes on **A**.
    - Plug the IMU into pins 1 (3V3), 3 (SDA), 5 (SCL) and 9 (GND), and plug the depth sensor into the IMU's second STEMMA QT port.
    - Run `i2cdetect -y 1`. You should see `4a` (the IMU) and `29` (the depth sensor).
    - Plug one servo into the servo board and make it move.

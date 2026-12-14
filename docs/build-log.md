@@ -71,3 +71,11 @@ The last two servos arrived and became the ankles, 5 (left) and 10 (right). They
 ## 14 Dec: zero pose
 
 With the legs straight, a read-only scan recorded each joint's reading as its zero. Then each servo got a homing offset so its zero reads 2048, the middle of the encoder, plus angle limits around it. Before that, three joints sat right at the 4095 → 0 wrap, where a small move could have spun the servo almost a full turn the wrong way. The final few degrees were tuned on a slider page (`tools/calib_server.py`) with Ted hanging from the tether and a phone level on each leg part.
+
+## 14 Dec: the Pi talks to the servos
+
+Ted now runs from its own battery: the Mini560 powers the Pi, and the Pi sees all 10 servos over its serial pins. Three things stood in the way:
+
+1. **The hammer-on header wasn't making contact** on the edge row, so neither the 5 V nor the serial pins reached the Pi. Soldering the first 10 pins fixed both. A loopback test (pin 8 bridged to pin 10, then `pinctrl` toggling GPIO14 and reading GPIO15) showed it in a second.
+2. **The servo board is wired TX to TX and RX to RX**, as Waveshare's wiki says (Pi pin 8 to the board's TX, pin 10 to its RX).
+3. **The jumper has to be on A.** On B, the board's replies still reach the Pi, but the Pi's commands never reach the servos.
