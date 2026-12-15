@@ -515,7 +515,7 @@ def live():
         with lock:
             p = positions()
     g, up, age = body_imu()
-    return {"t": time.time(), "mock": MOCK, "up": up if age < 0.5 else None, "gyro": g, "imu_yaw": mount_yaw, "imu_ready": mount_yaw is not None or MOCK,
+    return {"t": time.time(), "mock": MOCK, "up": up if age < 0.5 else None, "gyro": g, "imu_yaw": mount_yaw, "imu_stats": imu and [imu.count, imu.errors, imu.restarts, imu.quiet, len(imu.rejects)], "imu_ready": mount_yaw is not None or MOCK,
             "run": {k: run.get(k) for k in ("on", "note", "hz", "volt", "cmd", "late")}, "can_undo": bool(backups()),
             "joints": [{"id": i, "bus": bus(i), "sign": signs[i], "joint": SIM_JOINT[i], "deg": sim_deg(i, p[i]), "held": i in goal,
                         "goal": sim_deg(i, goal[i]) if i in goal else None} for i in IDS]}
@@ -653,7 +653,7 @@ def policy_loop(seconds):
         P.reset(rs[0])
         run["note"] = "running"
         t0 = nxt = time.perf_counter()
-        k = miss = late = 0
+        k = miss = late = tipped = 0
         volt = 7.4
         while run["on"]:
             if seconds and time.perf_counter() - t0 > seconds:
@@ -664,7 +664,8 @@ def policy_loop(seconds):
                 why = "the balance sensor went quiet"
                 break
             tilt = math.degrees(math.acos(max(-1.0, min(1.0, up[2]))))
-            if tilt > MAX_TILT:
+            tipped = tipped + 1 if tilt > MAX_TILT else 0
+            if tipped >= 5:                         # a real fall lasts; one odd reading does not
                 why, fall = f"Ted tipped over ({tilt:.0f} degrees)", True
                 break
             with lock:
@@ -722,7 +723,9 @@ def policy_loop(seconds):
         if log:
             d = CAL.parent / "runs"
             d.mkdir(exist_ok=True)
-            np.save(d / f"run-{time.strftime('%Y%m%d-%H%M%S')}.npy", np.array(log, np.float32))
+            name = f"run-{time.strftime('%Y%m%d-%H%M%S')}"
+            np.save(d / f"{name}.npy", np.array(log, np.float32))
+            (d / f"{name}.txt").write_text(f"{why}; sensor rejects {imu and imu.rejects[-10:]}, restarts {imu and imu.restarts}\n")
         if not fall and not was_relaxed and not run["limp"]:
             ramp({1: 0, 2: 0, 3: -31.5, 4: 63, 5: -31.5, 6: 0, 7: 0, 8: -31.5, 9: 63, 10: -31.5}, 1.0)
 

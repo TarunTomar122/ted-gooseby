@@ -98,7 +98,15 @@ The live page showed the two legs in different poses when they should have match
 
 The balance sensor (BNO085) was silent because its ground wire was one pin off. Driving that pin low from software made it answer, which proved the cause before anyone touched a wire. At 100 readings a second it kept restarting itself; at 50 a second, which is what the policy needs, it is mostly steady and switches its readings back on by itself if it restarts.
 
-`tools/policy.py` runs the trained walk in plain numpy (0.6 ms per step on the Pi), and the same code drives the twin in `tools/policy_sim.py`. With zeros off by 3 to 4 degrees, a tilted sensor, weaker motors and extra delay together it stood and walked 10 times out of 10. With zeros off by 6 degrees it starts to fall. The live page has Balance, Walk and Stop buttons. A fall or a lost motor makes Ted limp. Not yet run on the real robot.
+`tools/policy.py` runs the trained walk in plain numpy (0.6 ms per step on the Pi), and the same code drives the twin in `tools/policy_sim.py`. With zeros off by 3 to 4 degrees, a tilted sensor, weaker motors and extra delay together it stood and walked 10 times out of 10. With zeros off by 6 degrees it starts to fall. The live page has Balance, Walk and Stop buttons. A fall or a lost motor makes Ted limp.
 
 **Lesson:** after a timed-out command, empty the serial input. One late reply made every later answer read one step behind, and zero saves failed for no visible reason.
+
+## 15 Dec: first policy runs on the real Ted
+
+The policy ran on the real robot for the first time. The second run balanced for 11 seconds, with every joint within about 1 degree of its target and nearly the same pose as the twin. The third ended with Ted on the floor, and the recording showed why: he was steady at 8.5 degrees, then a single garbage sensor reading said 86 degrees, so the safety code thought he was falling and made him limp. The robot was fine; the safety check dropped him.
+
+The garbage came from the Pi's I2C hardware, which loses the first bit of a byte when this sensor answers slowly: -200 arrived as 32568. Software I2C on the same two pins (`dtoverlay=i2c-gpio,bus=8,i2c_gpio_sda=2,i2c_gpio_scl=3`) removed it: 31 bad readings in 70 seconds became none in 100. The code now also throws out readings that cannot be real, and needs five in a row before it calls a fall.
+
+**Lesson:** a safety stop must check its own sensor first. One bad number should never be able to drop the robot.
 

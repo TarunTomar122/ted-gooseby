@@ -18,7 +18,10 @@ SIZE = {0xFB: 5, 0xFA: 5, 0x01: 10, GYRO: 10, 0x04: 10, GRAVITY: 10, 0x05: 14, 0
 
 
 class BNO085:
-    def __init__(self, bus=1, addr=0x4A, hz=50):
+    def __init__(self, bus=None, addr=0x4A, hz=50):
+        if bus is None:                          # bus 8 = software I2C on the same pins (waits for the sensor properly)
+            bus = 8 if os.path.exists("/dev/i2c-8") else 1
+        self.bus = bus
         self.f = os.open(f"/dev/i2c-{bus}", os.O_RDWR)
         fcntl.ioctl(self.f, 0x0703, addr)
         self.seq = [0] * 6
@@ -28,6 +31,9 @@ class BNO085:
         self.count = 0
         self.errors = 0
         self.restarts = 0
+        self.quiet = 0
+        self.rejects = []                        # garbage readings that were thrown away
+        self._jump = 0
         self.reset()
 
     def send(self, ch, data):
@@ -86,15 +92,37 @@ class BNO085:
         i = 0
         while i < len(d) and d[i] in SIZE and i + SIZE[d[i]] <= len(d):
             if d[i] in (GYRO, GRAVITY):
-                v = struct.unpack_from("<hhh", d, i + 4)
-                if d[i] == GYRO:
-                    self.gyro = [x / 512 for x in v]
-                else:
-                    n = math.sqrt(sum(x * x for x in v)) or 1.0
-                    self.up = [x / n for x in v]
-                self.t = time.time()
-                self.count += 1
+                # The Pi's I2C hardware can lose the first bit of a byte when the sensor stretches the clock: -200
+                # (0xFF38) then reads 32568 (0x7F38). No real reading is that large, so put the lost sign bit back.
+                v = tuple(x - 32768 if x > 16000 else x for x in struct.unpack_from("<hhh", d, i + 4))
+                if self.accept(d[i], v):
+                    self.t = time.time()
+                    self.count += 1
             i += SIZE[d[i]]
+
+    def accept(self, rid, v):
+        """Use a reading only if it is physically possible. One garbage "86 degrees" made Ted go limp (15 Dec 2026)."""
+        if rid == GYRO:
+            g = [x / 512 for x in v]
+            if max(abs(x) for x in g) > 15:                       # 860 deg/s: not Ted
+                self.rejects.append(("gyro", v))
+                return False
+            self.gyro = g
+            return True
+        n = math.sqrt(sum(x * x for x in v)) / 256                # gravity always measures 9.8: a free checksum
+        if not 9.3 < n < 10.3:
+            self.rejects.append(("gravity size", v))
+            return False
+        up = [x / 256 / n for x in v]
+        if self.up and time.time() - self.t < 0.1 and self._jump < 3:
+            turn = math.acos(max(-1.0, min(1.0, sum(a * b for a, b in zip(up, self.up)))))
+            if turn > 0.35:                                       # over 20 degrees in one reading; believe it only if it repeats
+                self._jump += 1
+                self.rejects.append(("gravity jump", v))
+                return False
+        self._jump = 0
+        self.up = up
+        return True
 
     def start(self):
         def run():
@@ -107,8 +135,13 @@ class BNO085:
                         continue
                 except OSError:
                     self.errors += 1
-                if time.time() - max(self.t, last_fix) > 1.0:      # went quiet: start it again
-                    self.reset()
+                quiet = time.time() - self.t
+                if quiet > 0.1 and time.time() - last_fix > (0.1 if quiet < 1.5 else 2.0):     # went quiet: ask again, then restart it
+                    self.quiet += 1
+                    if quiet < 1.5:
+                        self.enable()
+                    else:
+                        self.reset()
                     last_fix = time.time()
                 time.sleep(0.002)
         threading.Thread(target=run, daemon=True).start()
@@ -121,4 +154,4 @@ if __name__ == "__main__":
     for _ in range(10):
         time.sleep(0.5)
         print("up", b.up and [round(x, 3) for x in b.up], "gyro", b.gyro and [round(x, 3) for x in b.gyro],
-              f"{(b.count - n0) / (time.time() - t0):.0f} reports/s, errors {b.errors}, restarts {b.restarts}")
+              f"{(b.count - n0) / (time.time() - t0):.0f} reports/s, errors {b.errors}, restarts {b.restarts}, rejected {len(b.rejects)} {b.rejects[-3:]}")
