@@ -27,6 +27,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 import os
+import signal
+import sys
 
 from servo_id import (ADDR_ACC, ADDR_GOAL, ADDR_LOCK, ADDR_MAX, ADDR_MIN, ADDR_OFS, ADDR_POS,
                       ADDR_SPEED, ADDR_TEMP, ADDR_TORQUE, ADDR_VOLT, TED_IDS, open_bus)
@@ -483,6 +485,7 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))   # a restart (pkill) also turns torque off below
     load_signs()
     print(f"Board on {port_name}. Open http://localhost:8771/twin (3D) or http://localhost:8771 (zero tuning)")
     try:
