@@ -52,6 +52,10 @@ body.match .matchhint{display:block;color:var(--ink);background:color-mix(in srg
 body.match #match{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .jc{font-size:12px;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
 button:disabled{opacity:.45;cursor:default}
+#pstop{display:none} body.run #pstop{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700}
+body.run .top button:not(#relax):not(#pstop):not(#pwalk):not(#pstand){display:none}
+.pol{border-color:var(--go);color:var(--go);font-weight:700}
+body.run .panel{pointer-events:none;opacity:.75} body.match .pol,body.match #imu{display:none!important}
 #wiz{display:none;position:fixed;left:326px;right:326px;bottom:20px;margin:auto;max-width:560px;background:var(--panel);backdrop-filter:blur(10px);border:2px solid var(--go);border-radius:16px;padding:16px 20px;text-align:center}
 body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot{display:none}
 #wleg{font-size:15px;font-weight:700} #wdo{font-size:26px;font-weight:700;line-height:1.2;margin:4px 0}
@@ -65,9 +69,13 @@ body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot
 <div class="top">
   <div class="brand"><h1>Ted live</h1><div class="status"><span class="dot" id="dot"></span><span id="st">connecting…</span></div></div>
   <button class="relax" id="relax" title="Space">Relax all</button>
+  <button id="pstand" class="pol">Balance</button>
+  <button id="pwalk" class="pol">Walk</button>
+  <button id="pstop">Stop</button>
   <button data-pose="zero">Straight</button>
   <button data-pose="crouch">Crouch</button>
   <button id="find">Find motors</button>
+  <button id="imu">Set up balance sensor</button>
   <button id="match">Match model to Ted</button>
   <button id="save" class="mbtn">Save as true pose</button>
   <button id="reset" class="mbtn">Start over</button>
@@ -336,6 +344,37 @@ function wizStart() {
 }
 $('find').onclick = wizStart;
 
+// ---------- balance sensor set-up: upright, tip forward, tip to his left -> which way the sensor faces on its shelf ----------
+let tip = null, up = null, imuYaw = null;       // up: where "up" is, in Ted's own frame (x forward, y left, z up)
+const TIPS = [['Hold Ted upright and still', 'Hold Ted upright and still.'], ['Tip Ted forward, face down, and hold', 'Now tip Ted forward, so he looks at the floor, and hold.'],
+              ['Back upright. Then tip him to HIS left, and hold', 'Good. Now tip Ted to his own left, the blue leg side, and hold.']];
+function tipShow() {
+  const [t, v] = TIPS[tip.i]; $('wleg').style.color = ''; $('wleg').textContent = `Balance sensor · ${tip.i + 1} of 3`; $('wdo').textContent = t;
+  $('wst').className = ''; $('wst').textContent = tip.i ? 'About 30 degrees is enough' : 'His legs do not matter';
+  $('wbtn').innerHTML = '<button id="wstop">Stop</button>'; $('wstop').onclick = tipEnd; say(v); tip.h = [];
+}
+function tipEnd(t) { tip = null; document.body.classList.remove('wiz'); if (typeof t === 'string') { toast(t); say(t); } }
+async function tipTick(now) {
+  if (!tip || !now || tip.busy) return;
+  const t = performance.now(); tip.h.push({t, u: now}); while (t - tip.h[0].t > 900) tip.h.shift();
+  if (t - tip.h[0].t < 650 || !tip.h.every(h => Math.hypot(...h.u.map((x, k) => x - now[k])) < .05)) return;      // wait until he is held still
+  const d = [now[0] - (tip.u0?.[0] ?? 0), now[1] - (tip.u0?.[1] ?? 0)], a = Math.hypot(...d);
+  if (tip.i === 0) { if (now[2] < .9) return; tip.u0 = now; tip.i = 1; return tipShow(); }
+  if (a < .3) return;                                                                                // less than about 17 degrees
+  if (tip.i === 1) { tip.f = Math.atan2(-d[1], -d[0]); tip.i = 2; return tipShow(); }               // tipping forward moves "up" towards his back
+  let side = Math.atan2(-d[1], -d[0]) - tip.f; side = Math.atan2(Math.sin(side), Math.cos(side)) / D2R;
+  if (Math.abs(side) < 45) return;                                                                   // still tipped forward
+  if (Math.abs(side - 90) > 35) return tipEnd(side < -55 ? 'That looked like his right, not his left. Please try again.' : 'Those two tips did not fit together. Please try again.');
+  tip.busy = true;
+  let yaw = imuYaw + (tip.f + (side - 90) / 2 * D2R) / D2R; const sq = Math.round(yaw / 90) * 90; if (Math.abs(yaw - sq) < 20) yaw = sq;   // stuck on square
+  const r = await post({cmd: 'imu_yaw', deg: ((yaw % 360) + 360) % 360}); tipEnd(r.ok ? 'Balance sensor is set up.' : r.error);
+}
+$('imu').onclick = () => { if (!up) return toast('The balance sensor is not answering'); tip = {i: 0, h: []}; document.body.classList.add('wiz'); tipShow(); };
+$('pstand').onclick = () => post(running ? {cmd: 'policy_cmd', vx: 0} : {cmd: 'policy', vx: 0});
+$('pwalk').onclick = () => post(running ? {cmd: 'policy_cmd', vx: .08} : {cmd: 'policy', vx: .08});
+$('pstop').onclick = () => post({cmd: 'policy_stop'});
+let running = false, lastNote = '';
+
 const dot = document.getElementById('dot'), st = document.getElementById('st');
 let hz = 0, frames = 0, lastHz = performance.now(), failing = 0;
 async function poll() {
@@ -353,11 +392,16 @@ async function poll() {
       row.el.style.opacity = j.deg == null ? .45 : 1;
     }
     $('undo').hidden = !s.can_undo || matching;
-    wizTick(s.joints);
+    up = s.up; imuYaw = s.imu_yaw ?? 0; wizTick(s.joints); tipTick(up);
+    running = s.run.on; document.body.classList.toggle('run', running);
+    if (s.run.note !== lastNote) { lastNote = s.run.note; if (lastNote) toast(lastNote); }
+    $('imu').textContent = s.imu_ready ? 'Redo balance sensor' : 'Set up balance sensor';
     const t = performance.now();
     if (t - lastHz > 1000) { hz = frames * 1000 / (t - lastHz); frames = 0; lastHz = t; }
     dot.className = 'dot ' + (s.mock ? 'mock' : 'live');
     st.textContent = s.mock ? `pretend Ted (no robot) · ${hz.toFixed(0)} Hz` : `live · ${hz.toFixed(0)} Hz`;
+    st.textContent += up ? ` · tilt ${(Math.acos(Math.min(1, up[2])) / D2R).toFixed(0)}°` : ' · no balance sensor';
+    if (s.run.on) st.textContent = `policy ${s.run.note}${s.run.cmd?.[0] ? ', walking' : ''} · ${(s.run.hz || 0).toFixed(0)} steps/s${s.run.volt ? ' · ' + s.run.volt.toFixed(1) + ' V' : ''}`;
   } catch (e) {
     if (++failing > 3) { dot.className = 'dot off'; st.textContent = 'Ted is not answering'; }
   }
@@ -394,6 +438,8 @@ function frame() {
     const anyGoal = Object.keys(goal).some(k => Math.abs(goal[k] - (live[k] ?? 0)) > 1.5);
     ghostBot.root.visible = ghostBox.checked && anyGoal && !matching && !wiz;
     // Torso height: stand on the floor (lowest sole at z=0), or hang at the design height.
+    const tilt = new THREE.Quaternion(); if (up && !wiz) tilt.setFromUnitVectors(new THREE.Vector3(...up).normalize(), new THREE.Vector3(0, 0, 1));
+    robot.root.quaternion.copy(tilt); ghostBot.root.quaternion.copy(tilt);      // the body leans as the real one does
     let z = 0;
     if (floorBox.checked) { robot.root.position.z = 0; z = -lowestZ(robot); }
     robot.root.position.z = z; ghostBot.root.position.z = z;

@@ -160,15 +160,57 @@ def save_cal(cal):
     CAL.write_text(json.dumps(cal, indent=2))
 
 
+def quiet_bus():
+    """Throw away late replies. (The SDK's clearPort only empties the outgoing side, so one late reply would make every
+    later answer read one step behind.)"""
+    if not MOCK:
+        port.ser.reset_input_buffer()
+
+
+def steady(i, a):
+    """A register value the servo gives twice in a row (a reply can be lost or late just after an EEPROM write)."""
+    last = None
+    for _ in range(30):
+        quiet_bus()
+        v = rd2(i, a, tries=1)
+        if v is not None and v == last:
+            return v
+        last = v
+        time.sleep(0.01)
+    return None
+
+
+def store(i, a, v, size=2):
+    """Write one EEPROM setting and repeat until the servo confirms it. A servo goes silent for a moment while it
+    stores a value, so a single write or read can fail (this made 'Save as true pose' fail on 15 Dec 2026)."""
+    for _ in range(12):
+        quiet_bus()
+        try:
+            (wr2 if size == 2 else wr1)(i, a, v)
+        except IndexError:
+            pass
+        time.sleep(0.05)
+        for _ in range(6):
+            quiet_bus()
+            try:
+                got = (rd2(i, a, tries=1) if size == 2 else
+                       (lambda r: r[0] if r[1] == 0 else None)(ph.read1ByteTxRx(port, bus(i), a)))
+            except IndexError:
+                got = None
+            if got == v:
+                return True
+            if got is not None:
+                break
+            time.sleep(0.03)
+    return False
+
+
 def write_offset(i, ofs):
-    """Torque must be off. Writes offset and the angle limits around the middle."""
+    """Torque must be off. Writes offset and the angle limits around the middle; True if the servo confirmed them all."""
     lim = limit_steps(i)
-    wr1(i, ADDR_LOCK, 0)
-    wr2(i, ADDR_OFS, enc_ofs(ofs))
-    wr2(i, ADDR_MIN, MID - lim)
-    wr2(i, ADDR_MAX, MID + lim)
-    wr1(i, ADDR_LOCK, 1)
-    time.sleep(0.15)
+    ok = store(i, ADDR_LOCK, 0, 1)
+    ok &= store(i, ADDR_OFS, enc_ofs(ofs)) & store(i, ADDR_MIN, MID - lim) & store(i, ADDR_MAX, MID + lim)
+    return bool(ok & store(i, ADDR_LOCK, 1, 1))
 
 
 def store_offsets():
@@ -250,18 +292,16 @@ def shift_zero(i, deg):
     wr1(i, ADDR_TORQUE, 0)
     goal.pop(i, None)
     time.sleep(0.05)
-    old_reg, before = rd2(i, ADDR_OFS), rd2(i, ADDR_POS)
+    old_reg, before = steady(i, ADDR_OFS), steady(i, ADDR_POS)
     if old_reg is None or before is None:
         return f"{TED_IDS[i]} (ID {i}) did not answer; nothing changed"
     old = dec_ofs(old_reg)
     c = cal["raw_zero"][str(i)].get("conv", 1)
     new = wrap_ofs(old + c * round(deg * STEPS / 360))
-    write_offset(i, new)
-    got_reg, after = rd2(i, ADDR_OFS), rd2(i, ADDR_POS)
-    want = (before - c * (new - old)) % STEPS
-    if got_reg is None or after is None or dec_ofs(got_reg) != new or abs((after - want + 2048) % STEPS - 2048) > 25:
-        write_offset(i, old)
-        return f"{TED_IDS[i]} (ID {i}) did not read back right; its old zero was put back"
+    if not write_offset(i, new):              # every value is read back, so a "no" here is real
+        back = write_offset(i, old)
+        return (f"{TED_IDS[i]}: motor {bus(i)} did not confirm the new zero; "
+                + ("its old zero is back" if back else "and its old zero could not be confirmed either, so do not move it"))
     cal["raw_zero"][str(i)]["offset"] = new
     cal["raw_zero"][str(i)]["raw"] = (MID + c * new) % STEPS
     save_cal(cal)
@@ -426,6 +466,7 @@ def positions():
         sync = GroupSyncRead(port, ph, ADDR_POS, 2)
         for i in IDS:
             sync.addParam(i)
+    quiet_bus()
     try:
         sync.txRxPacket()
     except IndexError:
@@ -468,9 +509,14 @@ def ramp(targets, seconds):
 
 
 def live():
-    with lock:
-        p = positions()
-    return {"t": time.time(), "mock": MOCK, "can_undo": bool(backups()),
+    if run["on"] and len(run_live) == 10:
+        p = dict(run_live)
+    else:
+        with lock:
+            p = positions()
+    g, up, age = body_imu()
+    return {"t": time.time(), "mock": MOCK, "up": up if age < 0.5 else None, "gyro": g, "imu_yaw": mount_yaw, "imu_ready": mount_yaw is not None or MOCK,
+            "run": {k: run.get(k) for k in ("on", "note", "hz", "volt", "cmd", "late")}, "can_undo": bool(backups()),
             "joints": [{"id": i, "bus": bus(i), "sign": signs[i], "joint": SIM_JOINT[i], "deg": sim_deg(i, p[i]), "held": i in goal,
                         "goal": sim_deg(i, goal[i]) if i in goal else None} for i in IDS]}
 
@@ -478,6 +524,207 @@ def live():
 def stop_ramps():
     global ramp_gen
     ramp_gen += 1
+
+
+# ---- balance sensor and walking policy -------------------------------------------------------------
+imu = None
+if not MOCK:
+    try:
+        from bno085 import BNO085
+        imu = BNO085().start()
+    except Exception as e:                         # no sensor: the page still works, the policy is refused
+        print("No balance sensor:", e)
+POLICY_FILE = Path(os.environ.get("TED_POLICY", ROOT / "policies" / "walk_r4b" / "policy.npz"))
+ADDR_SYNC_POS, POLICY_TORQUE, MAX_TILT, MIN_VOLT = 56, int(os.environ.get("TED_TORQUE", 600)), 40.0, 6.0
+mock_up = [0.0, 0.0, 1.0]
+run = {"on": False, "limp": False, "cmd": (0.0, 0.0, 0.0), "note": "", "hz": 0.0}
+run_live = {}                                      # joint number -> steps, kept fresh by the policy loop
+
+
+def mount():
+    """Heading of the sensor on its shelf (deg), found by tipping Ted forward. None until that is done."""
+    return load_cal().get("imu_yaw")
+
+
+mount_yaw = None
+
+
+def body_imu():
+    """(gyro rad/s, up unit vector, age s) in the torso frame: x forward, y left, z up."""
+    if MOCK:
+        return [0.0, 0.0, 0.0], list(mock_up), 0.0
+    if imu is None or imu.up is None or imu.gyro is None:
+        return None, None, 99.0
+    a = math.radians(mount_yaw or 0.0)
+    c, s = math.cos(a), math.sin(a)
+    r = lambda v: [c * v[0] + s * v[1], -s * v[0] + c * v[1], v[2]]
+    return r(imu.gyro), r(imu.up), time.time() - imu.t
+
+
+def read_pos_speed():
+    """Positions (rad) and speeds (rad/s) of all joints in sim signs, from one sync read. None if a servo is missing."""
+    if MOCK:
+        return [signs[i] * (ph.t[bus(i)][ADDR_POS] - MID) * 2 * math.pi / STEPS for i in IDS], [0.0] * 10
+    from scservo_sdk import GroupSyncRead
+    if run.get("sync") is None:
+        run["sync"] = GroupSyncRead(port, ph, ADDR_SYNC_POS, 4)
+        for i in IDS:
+            run["sync"].addParam(i)
+    g = run["sync"]
+    quiet_bus()
+    try:
+        g.txRxPacket()
+        if not all(g.isAvailable(i, ADDR_SYNC_POS, 4) for i in IDS):
+            return None
+        q, qd = [], []
+        for i in IDS:
+            p, v = g.getData(bus(i), 56, 2), g.getData(bus(i), 58, 2)
+            run_live[i] = p
+            v = -(v & 0x7FFF) if v & 0x8000 else v
+            q.append(signs[i] * (p - MID) * 2 * math.pi / STEPS)
+            qd.append(signs[i] * v * 2 * math.pi / STEPS)
+        return q, qd
+    except IndexError:
+        return None
+
+
+def send_targets(rad):
+    """All 10 goals in one packet."""
+    vals = {}
+    for i, t in zip(IDS, rad):
+        lim = limit_steps(i)
+        vals[i] = max(MID - lim, min(MID + lim, MID + round(signs[i] * float(t) * STEPS / (2 * math.pi))))
+    if MOCK:
+        for i, v in vals.items():
+            wr2(i, ADDR_GOAL, v)
+    else:
+        from scservo_sdk import GroupSyncWrite
+        if run.get("sw") is None:
+            run["sw"] = GroupSyncWrite(port, ph, ADDR_GOAL, 2)
+        w = run["sw"]
+        w.clearParam()
+        for i, v in vals.items():
+            w.addParam(bus(i), [v & 0xFF, v >> 8])
+        w.txPacket()
+    goal.update(vals)
+
+
+def policy_ready():
+    if run["on"]:
+        return "The policy is already running."
+    if not load_cal().get("offsets_stored"):
+        return "Store offsets first."
+    if mount_yaw is None and not MOCK:
+        return "Set up the balance sensor first."
+    g, up, age = body_imu()
+    if age > 0.2:
+        return "The balance sensor is not answering."
+    if math.degrees(math.acos(max(-1, min(1, up[2])))) > 20:
+        return "Hold Ted upright first."
+    return None
+
+
+def policy_loop(seconds):
+    """Crouch, then run the policy at 50 Hz until stopped. Any trouble ends it: a fall or a lost motor makes Ted
+    loose; a quiet sensor, low battery or the time limit makes him hold the crouch."""
+    import numpy as np
+
+    from policy import Policy
+    log, why, fall = [], "stopped", False
+    try:
+        P = Policy(POLICY_FILE)
+        run["note"] = "getting into the crouch"
+        ramp({i: math.degrees(P.default[i - 1]) for i in IDS}, 2.5)
+        t_end = time.time() + 6                     # wait for every joint to arrive
+        while time.time() < t_end and run["on"]:
+            with lock:
+                rs = read_pos_speed()
+            if rs and max(abs(a - b) for a, b in zip(rs[0], P.default)) < math.radians(6):
+                break
+            time.sleep(0.1)
+        else:
+            why = "Ted could not reach the crouch" if run["on"] else "stopped"
+            return
+        with lock:
+            for i in IDS:
+                wr2(i, ADDR_TORQUE_LIMIT, POLICY_TORQUE)
+                wr1(i, ADDR_ACC, 0)
+                wr2(i, ADDR_SPEED, 0)               # 0 = as fast as it can; the policy limits its own speed
+        P.reset(rs[0])
+        run["note"] = "running"
+        t0 = nxt = time.perf_counter()
+        k = miss = late = 0
+        volt = 7.4
+        while run["on"]:
+            if seconds and time.perf_counter() - t0 > seconds:
+                why = "time is up"
+                break
+            g, up, age = body_imu()
+            if age > 0.25:
+                why = "the balance sensor went quiet"
+                break
+            tilt = math.degrees(math.acos(max(-1.0, min(1.0, up[2]))))
+            if tilt > MAX_TILT:
+                why, fall = f"Ted tipped over ({tilt:.0f} degrees)", True
+                break
+            with lock:
+                if not run["on"]:
+                    break
+                rs = read_pos_speed()
+                if rs is None:
+                    miss += 1
+                    if miss > 5:
+                        why, fall = "a motor stopped answering", True
+                        break
+                else:
+                    miss = 0
+                    last = rs
+                q, qd = last if rs is None else rs
+                cmd = run["cmd"]
+                tgt = P.step(np.array(g), -np.array(up), np.array(cmd), q, qd)
+                send_targets(tgt)
+                if k % 50 == 25 and not MOCK:
+                    try:
+                        v, c, _ = ph.read1ByteTxRx(port, bus(1 + (k // 50) % 10), ADDR_VOLT)
+                        volt = v / 10 if c == 0 and v else volt
+                    except IndexError:
+                        pass
+            log.append([time.perf_counter() - t0, *g, *up, *cmd, *q, *qd, *tgt, volt])
+            if volt < MIN_VOLT:
+                why = f"the battery is low ({volt:.1f} V)"
+                break
+            k += 1
+            nxt += P.dt
+            d = nxt - time.perf_counter()
+            if d > 0:
+                time.sleep(d)
+            else:
+                late += 1
+                nxt = time.perf_counter()
+            if k % 25 == 0:
+                run["hz"], run["volt"], run["tilt"] = k / (time.perf_counter() - t0), volt, tilt
+        run["late"] = late
+    except Exception as e:
+        why, fall = f"error: {e!r}", True
+    finally:
+        with lock:
+            if fall:
+                for i in IDS:
+                    relax(i)
+            else:
+                for i in IDS:
+                    if i in goal:
+                        wr2(i, ADDR_TORQUE_LIMIT, POLICY_TORQUE)
+                        wr1(i, ADDR_ACC, ACC)
+                        wr2(i, ADDR_SPEED, SPEED)
+        was_relaxed = not goal
+        run["on"], run["note"] = False, "Last run: " + why
+        if log:
+            d = CAL.parent / "runs"
+            d.mkdir(exist_ok=True)
+            np.save(d / f"run-{time.strftime('%Y%m%d-%H%M%S')}.npy", np.array(log, np.float32))
+        if not fall and not was_relaxed and not run["limp"]:
+            ramp({1: 0, 2: 0, 3: -31.5, 4: 63, 5: -31.5, 6: 0, 7: 0, 8: -31.5, 9: 63, 10: -31.5}, 1.0)
 
 
 PAGE = (Path(__file__).parent / "calib_page.html").read_text()
@@ -539,6 +786,28 @@ class H(BaseHTTPRequestHandler):
         if cmd == "store_offsets":
             res["result"] = store_offsets()
             return self.send(res)
+        if cmd == "policy":
+            bad = policy_ready()
+            if bad:
+                return self.send({"error": bad})
+            run.update(on=True, limp=False, cmd=(float(req.get("vx", 0)), 0.0, float(req.get("wz", 0))), note="starting", hz=0.0)
+            threading.Thread(target=policy_loop, args=(float(req.get("seconds", 0)),), daemon=True).start()
+            return self.send(res)
+        if cmd == "policy_cmd":
+            run["cmd"] = (max(-.12, min(.12, float(req.get("vx", 0)))), 0.0, max(-1, min(1, float(req.get("wz", 0)))))
+            return self.send(res)
+        if cmd == "policy_stop":
+            run["on"] = False
+            return self.send(res)
+        if cmd == "imu_yaw":
+            global mount_yaw
+            cal["imu_yaw"] = mount_yaw = float(req["deg"])
+            save_cal(cal)
+            return self.send(res)
+        if run["on"] and cmd != "relax_all" and not (MOCK and cmd.startswith("mock_")):
+            return self.send({"error": "The policy is running. Press Stop first."})
+        if cmd == "relax_all":
+            run["limp"], run["on"] = True, False          # limp: the policy must not stiffen Ted again on its way out
         if cmd in ("relax_all", "relax", "set", "match", "undo_match", "set_motors"):
             stop_ramps()
         with lock:
@@ -564,6 +833,8 @@ class H(BaseHTTPRequestHandler):
                 res = {"error": m} if m else res
             elif cmd == "match":
                 res = match({int(k): float(v) for k, v in req["corr"].items()})
+            elif cmd == "mock_imu" and MOCK:
+                mock_up[:] = req["up"]
             elif cmd == "mock_push" and MOCK:      # tests only: turn a pretend motor by hand
                 ph.t[req["bus"]]["raw"] = (ph.t[req["bus"]]["raw"] + req["steps"]) % STEPS
             elif cmd == "set_motors":
@@ -589,6 +860,7 @@ if __name__ == "__main__":
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))   # a restart (pkill) also turns torque off below
     load_map()
     load_signs()
+    mount_yaw = mount()
     print(f"Board on {port_name}. Open http://localhost:8771/twin (3D) or http://localhost:8771 (zero tuning)")
     try:
         ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("TED_PORT", 8771))), H).serve_forever()

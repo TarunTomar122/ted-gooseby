@@ -93,3 +93,12 @@ The live page showed the two legs in different poses when they should have match
 **Lesson:** measure against a physical reference, never against how it looks.
 
 **Find motors:** the live page now shows one joint moving at a time. You copy the move on Ted by hand with the motors loose, and the page sees which motor turned and which way. Swapped or reversed motors fix themselves. Each leg also has its own panel and colour.
+
+## 15 Dec, later: the balance sensor and a policy runner
+
+The balance sensor (BNO085) was silent because its ground wire was one pin off. Driving that pin low from software made it answer, which proved the cause before anyone touched a wire. At 100 readings a second it kept restarting itself; at 50 a second, which is what the policy needs, it is mostly steady and switches its readings back on by itself if it restarts.
+
+`tools/policy.py` runs the trained walk in plain numpy (0.6 ms per step on the Pi), and the same code drives the twin in `tools/policy_sim.py`. With zeros off by 3 to 4 degrees, a tilted sensor, weaker motors and extra delay together it stood and walked 10 times out of 10. With zeros off by 6 degrees it starts to fall. The live page has Balance, Walk and Stop buttons. A fall or a lost motor makes Ted limp. Not yet run on the real robot.
+
+**Lesson:** after a timed-out command, empty the serial input. One late reply made every later answer read one step behind, and zero saves failed for no visible reason.
+
