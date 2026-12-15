@@ -115,6 +115,11 @@ def dec_ofs(r):
     return -(r & 0x7FF) if r & 0x800 else (r & 0x7FF)
 
 
+def wrap_ofs(v):            # the offset register holds -2047..2047; a full turn either way is the same pose
+    v = (v + 2048) % STEPS - 2048
+    return max(-2047, v)
+
+
 def rd2(i, a, tries=4):
     for _ in range(tries):
         try:
@@ -226,21 +231,66 @@ def goto(i, deg):
 
 
 def shift_zero(i, deg):
-    """Move joint i's zero by deg (servo degrees): readings drop by deg. Torque off while writing."""
+    """Move joint i's zero by deg (servo degrees): readings drop by deg. Torque off while writing.
+    Returns None if the servo reads back as expected, else a message (and the old zero is put back)."""
     cal = load_cal()
     was_held = i in goal
     wr1(i, ADDR_TORQUE, 0)
     goal.pop(i, None)
     time.sleep(0.05)
-    old = dec_ofs(rd2(i, ADDR_OFS) or 0)
+    old_reg, before = rd2(i, ADDR_OFS), rd2(i, ADDR_POS)
+    if old_reg is None or before is None:
+        return f"{TED_IDS[i]} (ID {i}) did not answer; nothing changed"
+    old = dec_ofs(old_reg)
     c = cal["raw_zero"][str(i)].get("conv", 1)
-    new = old + c * round(deg * STEPS / 360)
+    new = wrap_ofs(old + c * round(deg * STEPS / 360))
     write_offset(i, new)
+    got_reg, after = rd2(i, ADDR_OFS), rd2(i, ADDR_POS)
+    want = (before - c * (new - old)) % STEPS
+    if got_reg is None or after is None or dec_ofs(got_reg) != new or abs((after - want + 2048) % STEPS - 2048) > 25:
+        write_offset(i, old)
+        return f"{TED_IDS[i]} (ID {i}) did not read back right; its old zero was put back"
     cal["raw_zero"][str(i)]["offset"] = new
     cal["raw_zero"][str(i)]["raw"] = (MID + c * new) % STEPS
     save_cal(cal)
     if was_held:
         hold(i)
+
+
+def backups():
+    return sorted(CAL.parent.glob(CAL.stem + ".before-match-*.json"))
+
+
+def match(corr):
+    """The model was turned by corr[i] sim degrees to look like the real Ted: make those the true readings."""
+    if goal:
+        return {"error": "Press Relax all first, then save."}
+    corr = {i: d for i, d in corr.items() if abs(d) >= 0.05}
+    if not corr:
+        return {"error": "Nothing to save: the model was not changed."}
+    CAL.with_name(f"{CAL.stem}.before-match-{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(CAL.read_text())
+    bad = [m for m in (shift_zero(i, -signs[i] * d) for i, d in corr.items()) if m]
+    return {"error": "; ".join(bad)} if bad else {"ok": True, "saved": len(corr)}
+
+
+def undo_match():
+    """Put back the zeros from just before the last match."""
+    if goal:
+        return {"error": "Press Relax all first, then undo."}
+    b = backups()
+    if not b:
+        return {"error": "Nothing to undo."}
+    old, bad = json.loads(b[-1].read_text()), []
+    for i in IDS:
+        d = wrap_ofs(old["raw_zero"][str(i)]["offset"] - load_cal()["raw_zero"][str(i)]["offset"])
+        if d:
+            m = shift_zero(i, load_cal()["raw_zero"][str(i)].get("conv", 1) * d * 360 / STEPS)
+            if m:
+                bad.append(m)
+    if bad:
+        return {"error": "; ".join(bad)}
+    b[-1].rename(b[-1].with_name(b[-1].name.replace("before-match", "undone")))
+    return {"ok": True}
 
 
 TEST_DEG = 8
@@ -264,7 +314,7 @@ def set_zero(i):
     p = rd2(i, ADDR_POS)
     old = dec_ofs(rd2(i, ADDR_OFS) or 0)
     c = cal["raw_zero"][str(i)].get("conv", 1)
-    new = old + c * (p - MID)
+    new = wrap_ofs(old + c * (p - MID))
     write_offset(i, new)
     cal["raw_zero"][str(i)]["offset"] = new
     cal["raw_zero"][str(i)]["raw"] = (p + c * old) % STEPS
@@ -381,7 +431,7 @@ def ramp(targets, seconds):
 def live():
     with lock:
         p = positions()
-    return {"t": time.time(), "mock": MOCK,
+    return {"t": time.time(), "mock": MOCK, "can_undo": bool(backups()),
             "joints": [{"id": i, "joint": SIM_JOINT[i], "deg": sim_deg(i, p[i]), "held": i in goal,
                         "goal": sim_deg(i, goal[i]) if i in goal else None} for i in IDS]}
 
@@ -450,7 +500,7 @@ class H(BaseHTTPRequestHandler):
         if cmd == "store_offsets":
             res["result"] = store_offsets()
             return self.send(res)
-        if cmd in ("relax_all", "relax", "set"):
+        if cmd in ("relax_all", "relax", "set", "match", "undo_match"):
             stop_ramps()
         with lock:
             if cmd == "relax_all":
@@ -471,7 +521,12 @@ class H(BaseHTTPRequestHandler):
             elif cmd == "nudge":
                 nudge(i, float(req["deg"]))
             elif cmd == "shift_zero":
-                shift_zero(i, float(req["deg"]))
+                m = shift_zero(i, float(req["deg"]))
+                res = {"error": m} if m else res
+            elif cmd == "match":
+                res = match({int(k): float(v) for k, v in req["corr"].items()})
+            elif cmd == "undo_match":
+                res = undo_match()
             elif cmd == "sign":
                 set_sign(i, req["sign"])
                 load_signs()
@@ -485,11 +540,14 @@ class H(BaseHTTPRequestHandler):
 
 
 if __name__ == "__main__":
+    if MOCK:                      # start the pretend Ted from the recorded zeros, standing straight
+        for k, z in load_cal()["raw_zero"].items():
+            ph.t[int(k)].update({"raw": z["raw"], ADDR_OFS: enc_ofs(z.get("offset", 0))})
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))   # a restart (pkill) also turns torque off below
     load_signs()
     print(f"Board on {port_name}. Open http://localhost:8771/twin (3D) or http://localhost:8771 (zero tuning)")
     try:
-        ThreadingHTTPServer(("127.0.0.1", 8771), H).serve_forever()
+        ThreadingHTTPServer(("127.0.0.1", int(os.environ.get("TED_PORT", 8771))), H).serve_forever()
     finally:
         with lock:
             for j in IDS:

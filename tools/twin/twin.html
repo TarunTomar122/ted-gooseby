@@ -38,6 +38,15 @@ input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--accent)}
 .opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px}
 .opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
 #msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
+.mbtn{display:none}
+.fine{display:none;border:1px solid var(--line);background:var(--panel);border-radius:7px;width:26px;height:24px;padding:0;font-weight:700}
+body.match .fine,body.match .mbtn{display:inline-block}
+body.match .tq,body.match [data-pose],body.match .opts label:first-child,body.match .livehint{display:none}
+.matchhint{display:none}
+body.match .matchhint{display:block;color:var(--ink);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px}
+body.match #match{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.jc{font-size:12px;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+button:disabled{opacity:.45;cursor:default}
 @media (max-width:760px){.panel{top:auto;height:46%;left:16px;width:auto}.top{max-width:calc(100% - 32px)}}
 </style>
 </head>
@@ -48,15 +57,20 @@ input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--accent)}
   <button class="relax" id="relax" title="Space">Relax all</button>
   <button data-pose="zero">Straight</button>
   <button data-pose="crouch">Crouch</button>
+  <button id="match">Match model to Ted</button>
+  <button id="save" class="mbtn">Save as true pose</button>
+  <button id="reset" class="mbtn">Start over</button>
+  <button id="undo" hidden>Undo last save</button>
 </div>
 <div class="panel">
+  <p class="matchhint"><b>Only the model moves now. Ted stays still.</b> Turn each joint until the model looks like the real Ted, then press <b>Save as true pose</b>. Compare each leg with the body, not with the floor: the model always draws the body upright.</p>
   <h2>Left leg</h2><div id="L"></div>
   <h2>Right leg</h2><div id="R"></div>
   <div class="opts">
     <label><input type="checkbox" id="ghost" checked> Show target</label>
     <label><input type="checkbox" id="floor" checked> Stand on floor</label>
   </div>
-  <p class="hint">Angles match the simulation. Drag a slider to move that joint, or click its <b>loose</b> tag to stiffen it where it is. Move Ted by hand and the model follows. <b>Space</b> relaxes everything.</p>
+  <p class="hint livehint">Angles match the simulation. Drag a slider to move that joint, or click its <b>loose</b> tag to stiffen it where it is. Move Ted by hand and the model follows. <b>Space</b> relaxes everything.</p>
 </div>
 <div id="msg"></div>
 <script type="importmap">
@@ -151,6 +165,7 @@ function lowestZ(robot) {     // lowest point of the soles, in the robot's (z-up
 
 let robot, ghostBot, model;
 const live = {}; const goal = {}; const held = {};
+let matching = false; const corr = {};      // match mode: sim degrees added to each reading, model only
 async function load() {
   model = await (await fetch('/twin/model.json')).json();
   const buf = await (await fetch('/twin/mesh.bin')).arrayBuffer();
@@ -172,19 +187,36 @@ function buildPanel() {
   for (const [id, name, label] of JOINTS) {
     const r = robot.joints[name].range.map(x => x / D2R);
     const el = document.createElement('div'); el.className = 'j';
-    el.innerHTML = `<div class="jh"><span class="jn">${label}</span><button class="tq">loose</button><span class="jv">—</span></div>
+    el.innerHTML = `<div class="jh"><span class="jn">${label}</span><span class="jc"></span><button class="fine" data-d="-0.5">−</button><button class="fine" data-d="0.5">+</button><button class="tq">loose</button><span class="jv">—</span></div>
       <input type="range" min="${r[0].toFixed(1)}" max="${r[1].toFixed(1)}" step="0.5" value="0">
       <div class="jf"><span>${r[0].toFixed(0)}°</span><span>ID ${id}</span><span>${r[1].toFixed(0)}°</span></div>`;
     document.getElementById(id <= 5 ? 'L' : 'R').appendChild(el);
     const s = el.querySelector('input'), tq = el.querySelector('.tq');
-    const row = rows[id] = {el, s, tq, v: el.querySelector('.jv'), drag: 0, last: 0, name};
+    const row = rows[id] = {el, s, tq, v: el.querySelector('.jv'), c: el.querySelector('.jc'), drag: 0, last: 0, name, r};
+    el.querySelectorAll('.fine').forEach(b => b.addEventListener('click', () => { corr[name] = (corr[name] || 0) + +b.dataset.d; showRow(row); }));
     const send = force => { const t = performance.now(); if (force || t - row.last > 70) { row.last = t; post({cmd: 'set', id, deg: +s.value}); } };
     s.addEventListener('pointerdown', () => { row.drag = Infinity; });
-    s.addEventListener('input', () => { row.drag = Infinity; row.v.textContent = fmt(+s.value); goal[name] = +s.value; send(false); });
-    s.addEventListener('change', () => { send(true); row.drag = performance.now() + 700; });
+    s.addEventListener('input', () => { if (matching) { if (live[name] != null) corr[name] = +s.value - live[name]; showRow(row, true); return; } row.drag = Infinity; row.v.textContent = fmt(+s.value); goal[name] = +s.value; send(false); });
+    s.addEventListener('change', () => { if (!matching) send(true); row.drag = performance.now() + 700; });
     tq.addEventListener('click', () => post(held[name] ? {cmd: 'relax', id} : {cmd: 'hold', id}));
     el.addEventListener('pointerenter', () => highlight(name, true));
     el.addEventListener('pointerleave', () => highlight(name, false));
+  }
+}
+// Show a joint's angle as the model has it: the reading plus, in match mode, the user's correction.
+const shown = name => live[name] + (matching ? corr[name] || 0 : 0);
+function showRow(row, dragging) {
+  if (live[row.name] == null) return;
+  const d = shown(row.name), c = matching ? corr[row.name] || 0 : 0;
+  if (!dragging) row.s.value = d;
+  row.v.textContent = fmt(d); row.c.textContent = Math.abs(c) >= .05 ? 'moved ' + fmt(c) : '';
+}
+function setMatching(on) {
+  matching = on; for (const k in corr) delete corr[k];
+  document.body.classList.toggle('match', on);
+  document.getElementById('match').textContent = on ? 'Leave match mode' : 'Match model to Ted';
+  for (const row of Object.values(rows)) {      // a wrong zero can put a joint outside its range: give 30 degrees extra
+    const m = on ? 30 : 0; row.s.min = (row.r[0] - m).toFixed(1); row.s.max = (row.r[1] + m).toFixed(1); row.drag = 0; showRow(row);
   }
 }
 const fmt = d => (d > 0 ? '+' : '') + d.toFixed(1) + '°';
@@ -202,11 +234,22 @@ async function post(body) {
   try {
     const j = await (await fetch('/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json();
     if (j.error) toast(j.error);
-  } catch (e) { toast('Ted is not answering'); }
+    return j;
+  } catch (e) { toast('Ted is not answering'); return {error: 'no answer'}; }
 }
 document.getElementById('relax').onclick = () => post({cmd: 'relax_all'});
 document.querySelectorAll('[data-pose]').forEach(b => b.onclick = () => post({cmd: 'pose', targets: POSES[b.dataset.pose], seconds: 2.5}));
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); post({cmd: 'relax_all'}); } });
+
+const $ = id => document.getElementById(id);
+$('match').onclick = () => setMatching(!matching);
+$('reset').onclick = () => { for (const k in corr) delete corr[k]; Object.values(rows).forEach(r => showRow(r)); };
+$('save').onclick = async () => {
+  const c = {}; for (const [id, name] of JOINTS) if (corr[name]) c[id] = corr[name];
+  $('save').disabled = true; const r = await post({cmd: 'match', corr: c}); $('save').disabled = false;
+  if (r.ok) { setMatching(false); toast(`Saved: ${r.saved} joint${r.saved > 1 ? 's' : ''} corrected`); }
+};
+$('undo').onclick = async () => { $('undo').disabled = true; const r = await post({cmd: 'undo_match'}); $('undo').disabled = false; if (r.ok) toast('The old zeros are back'); };
 
 const dot = document.getElementById('dot'), st = document.getElementById('st');
 let hz = 0, frames = 0, lastHz = performance.now(), failing = 0;
@@ -220,9 +263,10 @@ async function poll() {
       if (j.goal != null) goal[j.joint] = j.goal; else delete goal[j.joint];
       const row = rows[j.id]; if (!row) continue;
       row.tq.textContent = j.held ? 'held' : 'loose'; row.tq.classList.toggle('on', j.held);
-      if (performance.now() > row.drag && j.deg != null) { row.s.value = j.deg; row.v.textContent = fmt(j.deg); }
+      if (performance.now() > row.drag && j.deg != null) showRow(row);
       row.el.style.opacity = j.deg == null ? .45 : 1;
     }
+    $('undo').hidden = !s.can_undo || matching;
     const t = performance.now();
     if (t - lastHz > 1000) { hz = frames * 1000 / (t - lastHz); frames = 0; lastHz = t; }
     dot.className = 'dot ' + (s.mock ? 'mock' : 'live');
@@ -246,11 +290,12 @@ const ghostBox = document.getElementById('ghost'), floorBox = document.getElemen
 function frame() {
   requestAnimationFrame(frame);
   if (robot) {
-    setPose(robot, live);
+    const now = {}; for (const k in live) now[k] = shown(k);
+    setPose(robot, now);
     const g = {...live, ...goal};
     setPose(ghostBot, g);
     const anyGoal = Object.keys(goal).some(k => Math.abs(goal[k] - (live[k] ?? 0)) > 1.5);
-    ghostBot.root.visible = ghostBox.checked && anyGoal;
+    ghostBot.root.visible = ghostBox.checked && anyGoal && !matching;
     // Torso height: stand on the floor (lowest sole at z=0), or hang at the design height.
     let z = 0;
     if (floorBox.checked) { robot.root.position.z = 0; z = -lowestZ(robot); }
