@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ted Live</title>
 <style>
-:root{--bg:#f2f1ed;--panel:rgba(255,255,255,.9);--ink:#1d1d1f;--muted:#6e6d68;--line:#e2e0d9;--accent:#2f6fd6;--held:#1f9d55;--red:#d6332c;--track:#e6e4dd}
+:root{--bg:#f2f1ed;--panel:rgba(255,255,255,.9);--ink:#1d1d1f;--muted:#6e6d68;--line:#e2e0d9;--accent:#2f6fd6;--held:#1f9d55;--red:#d6332c;--track:#e6e4dd;--left:#2f6fd6;--right:#c8691c;--go:#12a150}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--panel:rgba(32,32,30,.9);--ink:#f1f0ea;--muted:#a3a29a;--line:#363530;--track:#3a3934}}
 :root[data-theme="dark"]{--bg:#171716;--panel:rgba(32,32,30,.9);--ink:#f1f0ea;--muted:#a3a29a;--line:#363530;--track:#3a3934}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
 #c{position:fixed;inset:0;display:block}
-.top{position:fixed;left:16px;top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100% - 380px)}
+.top{position:fixed;left:326px;right:326px;top:16px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
 .brand{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
 .brand h1{font-size:16px;margin:0}
 .status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;margin-top:2px}
@@ -22,8 +22,13 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1
 button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(10px)}
 button:hover{border-color:var(--muted)}
 .relax{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
-.panel{position:fixed;right:16px;top:16px;bottom:16px;width:340px;background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:14px;padding:14px 16px;overflow-y:auto}
-.panel h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 4px}
+.panel{position:fixed;top:16px;width:294px;max-height:calc(100% - 32px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-top:4px solid var(--side);border-radius:14px;padding:10px 14px;overflow-y:auto}
+#PL{--side:var(--left)} #PR{--side:var(--right)}
+.panel.atleft{left:16px} .panel.atright{right:16px}
+.panel h2 small{display:block;font-weight:400;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0}
+.foot{position:fixed;left:326px;right:326px;bottom:14px;text-align:center}
+.foot .opts{justify-content:center}
+.panel h2{font-size:17px;color:var(--side);margin:0 0 4px}
 .panel h2:first-child{margin-top:0}
 .j{padding:7px 0 9px;border-bottom:1px solid var(--line)}
 .j:last-child{border-bottom:0}
@@ -32,7 +37,7 @@ button:hover{border-color:var(--muted)}
 .jv{font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;min-width:64px;text-align:right}
 .tq{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;cursor:pointer;border:0;background:var(--track);color:var(--muted)}
 .tq.on{background:color-mix(in srgb,var(--held) 18%,transparent);color:var(--held)}
-input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--accent)}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--side)}
 .jf{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
 .hint{font-size:12px;color:var(--muted);margin-top:12px}
 .opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px}
@@ -41,13 +46,18 @@ input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--accent)}
 .mbtn{display:none}
 .fine{display:none;border:1px solid var(--line);background:var(--panel);border-radius:7px;width:26px;height:24px;padding:0;font-weight:700}
 body.match .fine,body.match .mbtn{display:inline-block}
-body.match .tq,body.match [data-pose],body.match .opts label:first-child,body.match .livehint{display:none}
+body.match #find,body.match .tq,body.match [data-pose],body.match .opts label:first-child,body.match .livehint{display:none}
 .matchhint{display:none}
 body.match .matchhint{display:block;color:var(--ink);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px}
 body.match #match{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
 .jc{font-size:12px;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
 button:disabled{opacity:.45;cursor:default}
-@media (max-width:760px){.panel{top:auto;height:46%;left:16px;width:auto}.top{max-width:calc(100% - 32px)}}
+#wiz{display:none;position:fixed;left:326px;right:326px;bottom:20px;margin:auto;max-width:560px;background:var(--panel);backdrop-filter:blur(10px);border:2px solid var(--go);border-radius:16px;padding:16px 20px;text-align:center}
+body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot{display:none}
+#wleg{font-size:15px;font-weight:700} #wdo{font-size:26px;font-weight:700;line-height:1.2;margin:4px 0}
+#wst{font-size:15px;color:var(--muted);min-height:22px;margin-bottom:10px} #wst.go{color:var(--go);font-weight:700}
+#wiz table{margin:8px auto;border-collapse:collapse;font-size:14px;text-align:left} #wiz td{padding:2px 12px} #wiz .bad{color:var(--red);font-weight:700}
+@media (max-width:1050px){.panel{width:230px}.top,.foot,#wiz{left:254px;right:254px}}
 </style>
 </head>
 <body>
@@ -57,21 +67,23 @@ button:disabled{opacity:.45;cursor:default}
   <button class="relax" id="relax" title="Space">Relax all</button>
   <button data-pose="zero">Straight</button>
   <button data-pose="crouch">Crouch</button>
+  <button id="find">Find motors</button>
   <button id="match">Match model to Ted</button>
   <button id="save" class="mbtn">Save as true pose</button>
   <button id="reset" class="mbtn">Start over</button>
   <button id="undo" hidden>Undo last save</button>
 </div>
-<div class="panel">
-  <p class="matchhint"><b>Only the model moves now. Ted stays still.</b> Turn each joint until the model looks like the real Ted, then press <b>Save as true pose</b>. Compare each leg with the body, not with the floor: the model always draws the body upright.</p>
-  <h2>Left leg</h2><div id="L"></div>
-  <h2>Right leg</h2><div id="R"></div>
+<div class="panel atright" id="PL"><h2>Left leg <small>Ted's own left</small></h2><div id="L"></div></div>
+<div class="panel atleft" id="PR"><h2>Right leg <small>Ted's own right</small></h2><div id="R"></div></div>
+<div class="foot">
+  <p class="matchhint"><b>Only the model moves now. Ted stays still.</b> Turn each joint until the model looks like the real Ted, then press <b>Save as true pose</b>. Compare each leg with the body, not with the floor.</p>
   <div class="opts">
     <label><input type="checkbox" id="ghost" checked> Show target</label>
     <label><input type="checkbox" id="floor" checked> Stand on floor</label>
   </div>
-  <p class="hint livehint">Angles match the simulation. Drag a slider to move that joint, or click its <b>loose</b> tag to stiffen it where it is. Move Ted by hand and the model follows. <b>Space</b> relaxes everything.</p>
+  <p class="hint livehint">Drag a slider to move a joint. <b>Space</b> makes every motor loose.</p>
 </div>
+<div id="wiz"><div id="wleg"></div><div id="wdo"></div><div id="wst"></div><div id="wbtn"></div></div>
 <div id="msg"></div>
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -102,7 +114,7 @@ const bg = new THREE.Color(dark ? 0x171716 : 0xf2f1ed);
 scene.background = bg;
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 20);
-camera.position.set(0.5, 0.3, 0.58);
+camera.position.set(0.92, 0.3, 0.2);
 const controls = new OrbitControls(camera, canvas);
 controls.target.set(0, 0.13, 0); controls.enableDamping = true; controls.minDistance = 0.15; controls.maxDistance = 2.5;
 const sun = new THREE.DirectionalLight(0xffffff, 1.6);
@@ -122,7 +134,8 @@ const q = a => new THREE.Quaternion(a[1], a[2], a[3], a[0]);
 function build(model, geos, ghost) {
   const root = new THREE.Group(); const joints = {}; const links = {}; const nodes = [];
   const mats = new Map();
-  const mat = rgba => {
+  const mat = (rgba, side) => {
+    if (!ghost && side && rgba[0] > .5) rgba = side === 'l' ? [.60,.74,.96,1] : [.96,.74,.52,1];      // printed parts: left blue, right orange
     const k = ghost ? 'g' : rgba.join(',');
     if (!mats.has(k)) mats.set(k, ghost
       ? new THREE.MeshBasicMaterial({color: 0x2f6fd6, transparent:true, opacity:.14, depthWrite:false})
@@ -140,7 +153,7 @@ function build(model, geos, ghost) {
   });
   model.geoms.forEach(g => {
     const geo = g.mesh ? geos[g.mesh] : new THREE.BoxGeometry(...g.box);
-    const m = new THREE.Mesh(geo, mat(g.rgba));
+    const m = new THREE.Mesh(geo, mat(g.rgba, (model.bodies[g.body].joint?.name || '').match(/^[lr](?=_)/)?.[0]));
     m.position.fromArray(g.pos); m.quaternion.copy(q(g.quat));
     if (!ghost) { m.castShadow = true; m.receiveShadow = true; }
     const jn = nodes[g.body]; jn.add(m);
@@ -189,10 +202,10 @@ function buildPanel() {
     const el = document.createElement('div'); el.className = 'j';
     el.innerHTML = `<div class="jh"><span class="jn">${label}</span><span class="jc"></span><button class="fine" data-d="-0.5">−</button><button class="fine" data-d="0.5">+</button><button class="tq">loose</button><span class="jv">—</span></div>
       <input type="range" min="${r[0].toFixed(1)}" max="${r[1].toFixed(1)}" step="0.5" value="0">
-      <div class="jf"><span>${r[0].toFixed(0)}°</span><span>ID ${id}</span><span>${r[1].toFixed(0)}°</span></div>`;
+      <div class="jf"><span>${r[0].toFixed(0)}°</span><span class="mot">motor ${id}</span><span>${r[1].toFixed(0)}°</span></div>`;
     document.getElementById(id <= 5 ? 'L' : 'R').appendChild(el);
     const s = el.querySelector('input'), tq = el.querySelector('.tq');
-    const row = rows[id] = {el, s, tq, v: el.querySelector('.jv'), c: el.querySelector('.jc'), drag: 0, last: 0, name, r};
+    const row = rows[id] = {el, s, tq, v: el.querySelector('.jv'), c: el.querySelector('.jc'), mot: el.querySelector('.mot'), drag: 0, last: 0, name, r};
     el.querySelectorAll('.fine').forEach(b => b.addEventListener('click', () => { corr[name] = (corr[name] || 0) + +b.dataset.d; showRow(row); }));
     const send = force => { const t = performance.now(); if (force || t - row.last > 70) { row.last = t; post({cmd: 'set', id, deg: +s.value}); } };
     s.addEventListener('pointerdown', () => { row.drag = Infinity; });
@@ -220,10 +233,10 @@ function setMatching(on) {
   }
 }
 const fmt = d => (d > 0 ? '+' : '') + d.toFixed(1) + '°';
-function highlight(name, on) {
+function highlight(name, on, color = 0x2f6fd6) {
   for (const m of robot.links[name]) {
-    if (on) { m.userData.mat = m.material; m.material = m.material.clone(); m.material.emissive = new THREE.Color(0x2f6fd6); m.material.emissiveIntensity = .55; }
-    else if (m.userData.mat) { m.material.dispose(); m.material = m.userData.mat; }
+    if (on && !m.userData.mat) { m.userData.mat = m.material; m.material = m.material.clone(); m.material.emissive = new THREE.Color(color); m.material.emissiveIntensity = .55; }
+    else if (!on && m.userData.mat) { m.material.dispose(); m.material = m.userData.mat; m.userData.mat = null; }
   }
 }
 
@@ -251,6 +264,78 @@ $('save').onclick = async () => {
 };
 $('undo').onclick = async () => { $('undo').disabled = true; const r = await post({cmd: 'undo_match'}); $('undo').disabled = false; if (r.ok) toast('The old zeros are back'); };
 
+// ---------- find motors: the page shows a move, the user copies it by hand, we see which motor turned and which way ----------
+const MOVES = [['knee', 'Bend the knee', 45], ['ankle', 'Point the toes down', 28], ['hip_pitch', 'Swing the whole leg forward', -35],
+               ['hip_roll', 'Swing the leg out to the side', 22], ['hip_yaw', 'Turn the toes outward', 22]];
+const STEPS = ['l', 'r'].flatMap(s => MOVES.map(([j, text, deg]) => ({name: `${s}_${j}`, side: s, j, text,
+  deg: (j === 'hip_roll' || j === 'hip_yaw') && s === 'r' ? -deg : deg})));      // outward is the other way on the right leg
+const idOf = n => JOINTS.find(x => x[1] === n)[0], nice = n => (n[0] === 'l' ? 'left ' : 'right ') + n.slice(2).replace('_', ' ');
+const NEED = 8;           // degrees a joint must turn to count
+let wiz = null;
+const say = t => { try { speechSynthesis.cancel(); speechSynthesis.speak(new SpeechSynthesisUtterance(t)); } catch (e) {} };
+function wizShow() {
+  const st = STEPS[wiz.i];
+  $('wleg').textContent = `${wiz.i + 1} of ${STEPS.length} · ${st.side === 'l' ? 'LEFT leg (blue)' : 'RIGHT leg (orange)'}`;
+  $('wleg').style.color = st.side === 'l' ? 'var(--left)' : 'var(--right)';
+  $('wdo').textContent = st.text;
+  $('wbtn').innerHTML = '<button id="wback">Back one</button> <button id="wstop">Stop</button>';
+  $('wback').onclick = () => { if (wiz.i) { wiz.i--; delete wiz.found[STEPS[wiz.i].name]; } wizStep(); };
+  $('wstop').onclick = wizEnd;
+}
+function wizStep() {
+  if (wiz.hi) highlight(wiz.hi, false);
+  wiz.base = null; wiz.hist = [];
+  if (wiz.i >= STEPS.length) { wiz.hi = null; return wizDone(); }
+  const st = STEPS[wiz.i]; wiz.hi = st.name; highlight(st.name, true, 0x12a150); wizShow();
+  say(`${st.side === 'l' ? 'Left' : 'Right'} leg. ${st.text}.`);
+}
+function wizEnd() { if (wiz?.hi) highlight(wiz.hi, false); wiz = null; document.body.classList.remove('wiz'); try { speechSynthesis.cancel(); } catch (e) {} }
+function wizTick(joints) {
+  if (!wiz || wiz.i >= STEPS.length) return;
+  if (joints.some(j => j.deg == null)) return;
+  const now = {}; for (const j of joints) now[j.joint] = j.deg;
+  const t = performance.now();
+  if (!wiz.base) {                                   // wait until Ted has been still for 0.7 s
+    wiz.hist.push({t, now}); while (t - wiz.hist[0].t > 1000) wiz.hist.shift();
+    $('wst').className = ''; $('wst').textContent = 'Hold Ted still for a moment…';
+    if (t - wiz.hist[0].t < 700) return;
+    const still = Object.keys(now).every(k => { const v = wiz.hist.map(h => h.now[k]); return Math.max(...v) - Math.min(...v) < 1; });
+    if (still) { wiz.base = now; $('wst').className = 'go'; $('wst').textContent = 'Now copy the green joint on Ted, about this far'; }
+    return;
+  }
+  const d = Object.keys(now).map(k => [k, now[k] - wiz.base[k]]).sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
+  if (Math.abs(d[0][1]) < NEED) return;
+  const redo = text => { toast(text); say(text); wiz.base = null; wiz.hist = []; };
+  if (Math.abs(d[1][1]) > Math.abs(d[0][1]) * .5) return redo('Two joints moved. Try again, only the green one.');
+  const used = Object.entries(wiz.found).find(([, f]) => f.as === d[0][0]);
+  if (used) return redo(`That was the ${nice(used[0])} again. Move only the green joint.`);
+  const st = STEPS[wiz.i], cur = joints.find(j => j.joint === d[0][0]);
+  wiz.found[st.name] = {as: d[0][0], bus: cur.bus, sign: cur.sign * Math.sign(d[0][1]) * Math.sign(st.deg), was: cur.sign};
+  toast(`Got it: motor ${cur.bus}`); wiz.i++; wizStep();
+}
+function wizDone() {
+  let wrong = 0;
+  const line = n => { const f = wiz.found[n], swap = f.as !== n, flip = f.sign !== f.was; wrong += swap || flip;
+    return `<tr><td>${nice(n)}</td><td>motor ${f.bus}</td><td class="${swap || flip ? 'bad' : ''}">${swap ? 'was marked ' + nice(f.as) : ''}${swap && flip ? ', ' : ''}${flip ? 'was backwards' : ''}${swap || flip ? '' : 'correct'}</td></tr>`; };
+  const t = STEPS.map(s => line(s.name)).join('');
+  $('wleg').style.color = ''; $('wleg').textContent = 'All 10 motors found';
+  $('wdo').textContent = wrong ? `${wrong} of 10 were wrong` : 'All were already right';
+  $('wst').className = ''; $('wst').innerHTML = `<table>${t}</table>`;
+  $('wbtn').innerHTML = `${wrong ? '<button id="wsave" style="background:var(--go);color:#fff;border:0;font-weight:700">Save this</button> ' : ''}<button id="wagain">Do it again</button> <button id="wstop">Close</button>`;
+  say(wrong ? `Done. ${wrong} were wrong. Press save.` : 'Done. All motors were right.');
+  if (wrong) $('wsave').onclick = async () => {
+    const found = {}; for (const [n, f] of Object.entries(wiz.found)) found[idOf(n)] = {as: idOf(f.as), sign: f.sign};
+    $('wsave').disabled = true; const r = await post({cmd: 'set_motors', found}); if ($('wsave')) $('wsave').disabled = false;
+    if (r.ok) { wizEnd(); toast('Saved: every joint now has its own motor'); } };
+  $('wagain').onclick = wizStart; $('wstop').onclick = wizEnd;
+}
+function wizStart() {
+  if (Object.values(held).some(Boolean)) return toast('Hold Ted, press Relax all, then try again');
+  if (wiz?.hi) highlight(wiz.hi, false);
+  wiz = {i: 0, found: {}, base: null, hist: []}; document.body.classList.add('wiz'); wizStep();
+}
+$('find').onclick = wizStart;
+
 const dot = document.getElementById('dot'), st = document.getElementById('st');
 let hz = 0, frames = 0, lastHz = performance.now(), failing = 0;
 async function poll() {
@@ -262,11 +347,13 @@ async function poll() {
       held[j.joint] = j.held;
       if (j.goal != null) goal[j.joint] = j.goal; else delete goal[j.joint];
       const row = rows[j.id]; if (!row) continue;
+      row.mot.textContent = 'motor ' + j.bus;
       row.tq.textContent = j.held ? 'held' : 'loose'; row.tq.classList.toggle('on', j.held);
       if (performance.now() > row.drag && j.deg != null) showRow(row);
       row.el.style.opacity = j.deg == null ? .45 : 1;
     }
     $('undo').hidden = !s.can_undo || matching;
+    wizTick(s.joints);
     const t = performance.now();
     if (t - lastHz > 1000) { hz = frames * 1000 / (t - lastHz); frames = 0; lastHz = t; }
     dot.className = 'dot ' + (s.mock ? 'mock' : 'live');
@@ -281,21 +368,31 @@ async function poll() {
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h;
-  // Centre Ted in the space left of the panel on wide screens.
-  if (w > 760) camera.setViewOffset(w, h, 186, 0, w, h); else camera.clearViewOffset();
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
+// Each leg's panel sits on the side of the screen where that leg is (it swaps when you look from behind).
+let pressing = false; addEventListener('pointerdown', e => { pressing = !!e.target.closest?.('.panel'); }, true); addEventListener('pointerup', () => { pressing = false; }, true);
+const _v = new THREE.Vector3();
+function placePanels() {
+  const x = n => robot.joints[n].node.getWorldPosition(_v).project(camera).x, d = x('l_knee') - x('r_knee');
+  if (pressing || Math.abs(d) < .03) return;
+  $('PL').className = 'panel ' + (d > 0 ? 'atright' : 'atleft'); $('PR').className = 'panel ' + (d > 0 ? 'atleft' : 'atright');
+}
 const ghostBox = document.getElementById('ghost'), floorBox = document.getElementById('floor');
 function frame() {
   requestAnimationFrame(frame);
   if (robot) {
     const now = {}; for (const k in live) now[k] = shown(k);
-    setPose(robot, now);
+    if (wiz) {                          // show the move to copy on a straight Ted
+      for (const [, n] of JOINTS) now[n] = 0;
+      const st = STEPS[wiz.i]; if (st) now[st.name] = st.deg * (.5 - .5 * Math.cos(performance.now() / 450));
+    }
+    setPose(robot, now); placePanels();
     const g = {...live, ...goal};
     setPose(ghostBot, g);
     const anyGoal = Object.keys(goal).some(k => Math.abs(goal[k] - (live[k] ?? 0)) > 1.5);
-    ghostBot.root.visible = ghostBox.checked && anyGoal && !matching;
+    ghostBot.root.visible = ghostBox.checked && anyGoal && !matching && !wiz;
     // Torso height: stand on the floor (lowest sole at z=0), or hang at the design height.
     let z = 0;
     if (floorBox.checked) { robot.root.position.z = 0; z = -lowestZ(robot); }

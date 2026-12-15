@@ -115,6 +115,18 @@ def dec_ofs(r):
     return -(r & 0x7FF) if r & 0x800 else (r & 0x7FF)
 
 
+bus_map = {}               # joint number -> servo ID on the bus, where they differ (found with "Find motors")
+
+
+def bus(i):
+    return bus_map.get(i, i)
+
+
+def load_map():
+    bus_map.clear()
+    bus_map.update({int(k): z["bus"] for k, z in load_cal()["raw_zero"].items() if z.get("bus", int(k)) != int(k)})
+
+
 def wrap_ofs(v):            # the offset register holds -2047..2047; a full turn either way is the same pose
     v = (v + 2048) % STEPS - 2048
     return max(-2047, v)
@@ -123,7 +135,7 @@ def wrap_ofs(v):            # the offset register holds -2047..2047; a full turn
 def rd2(i, a, tries=4):
     for _ in range(tries):
         try:
-            v, c, _ = ph.read2ByteTxRx(port, i, a)
+            v, c, _ = ph.read2ByteTxRx(port, bus(i), a)
             if c == 0:
                 return v
         except IndexError:                # short reply (e.g. right after an EEPROM write)
@@ -133,11 +145,11 @@ def rd2(i, a, tries=4):
 
 
 def wr1(i, a, v):
-    ph.write1ByteTxRx(port, i, a, v)
+    ph.write1ByteTxRx(port, bus(i), a, v)
 
 
 def wr2(i, a, v):
-    ph.write2ByteTxRx(port, i, a, v)
+    ph.write2ByteTxRx(port, bus(i), a, v)
 
 
 def load_cal():
@@ -257,8 +269,9 @@ def shift_zero(i, deg):
         hold(i)
 
 
-def backups():
-    return sorted(CAL.parent.glob(CAL.stem + ".before-match-*.json"))
+def backups():             # newest last; none from before the motors were last re-identified (they list other joints)
+    since = load_cal().get("motors_found", "")
+    return [b for b in sorted(CAL.parent.glob(CAL.stem + ".before-match-*.json")) if b.stem[-15:] > since]
 
 
 def match(corr):
@@ -291,6 +304,32 @@ def undo_match():
         return {"error": "; ".join(bad)}
     b[-1].rename(b[-1].with_name(b[-1].name.replace("before-match", "undone")))
     return {"ok": True}
+
+
+def set_motors(found):
+    """found[joint number] = {"as": the joint number that moved on the page, "sign": +1 / -1}, from the user moving
+    each joint by hand. Each servo keeps its own zero; only which joint it belongs to, and its direction, change."""
+    if goal:
+        return {"error": "Press Relax all first."}
+    if sorted(found) != IDS or sorted(f["as"] for f in found.values()) != IDS:
+        return {"error": "Every joint needs its own motor. Nothing changed."}
+    cal = load_cal()
+    now = time.strftime("%Y%m%d-%H%M%S")
+    CAL.with_name(f"{CAL.stem}.before-motors-{now}.json").write_text(CAL.read_text())
+    old, new, changed = cal["raw_zero"], {}, []
+    for j in IDS:
+        src = old[str(found[j]["as"])]
+        new[str(j)] = {**src, "joint": TED_IDS[j], "bus": src.get("bus", found[j]["as"]), "sign": int(found[j]["sign"])}
+        if found[j]["as"] != j or new[str(j)]["sign"] != src.get("sign"):
+            changed.append(j)
+    cal["raw_zero"], cal["motors_found"] = new, now
+    save_cal(cal)
+    load_map()
+    load_signs()
+    for j in changed:                      # the angle limits belong to the joint, so write this joint's limits
+        wr1(j, ADDR_TORQUE, 0)
+        write_offset(j, new[str(j)]["offset"])
+    return {"ok": True, "changed": len(changed)}
 
 
 TEST_DEG = 8
@@ -341,8 +380,8 @@ def state():
             p = rd2(i, ADDR_POS)
             load = rd2(i, ADDR_LOAD)
             try:
-                v, _, _ = ph.read1ByteTxRx(port, i, ADDR_VOLT)
-                t, _, _ = ph.read1ByteTxRx(port, i, ADDR_TEMP)
+                v, _, _ = ph.read1ByteTxRx(port, bus(i), ADDR_VOLT)
+                t, _, _ = ph.read1ByteTxRx(port, bus(i), ADDR_TEMP)
             except IndexError:
                 v, t = 0, 0
             if load is not None:
@@ -381,7 +420,7 @@ def positions():
     """Present positions of all servos in one bus transaction (sync read); None for a servo that didn't answer."""
     global sync
     if MOCK:
-        return {i: ph.t[i][ADDR_POS] for i in IDS}
+        return {i: ph.t[bus(i)][ADDR_POS] for i in IDS}
     from scservo_sdk import GroupSyncRead
     if sync is None:
         sync = GroupSyncRead(port, ph, ADDR_POS, 2)
@@ -391,7 +430,7 @@ def positions():
         sync.txRxPacket()
     except IndexError:
         pass
-    return {i: (sync.getData(i, ADDR_POS, 2) if sync.isAvailable(i, ADDR_POS, 2) else None) for i in IDS}
+    return {i: (sync.getData(bus(i), ADDR_POS, 2) if sync.isAvailable(bus(i), ADDR_POS, 2) else None) for i in IDS}
 
 
 def sim_deg(i, p):
@@ -432,7 +471,7 @@ def live():
     with lock:
         p = positions()
     return {"t": time.time(), "mock": MOCK, "can_undo": bool(backups()),
-            "joints": [{"id": i, "joint": SIM_JOINT[i], "deg": sim_deg(i, p[i]), "held": i in goal,
+            "joints": [{"id": i, "bus": bus(i), "sign": signs[i], "joint": SIM_JOINT[i], "deg": sim_deg(i, p[i]), "held": i in goal,
                         "goal": sim_deg(i, goal[i]) if i in goal else None} for i in IDS]}
 
 
@@ -500,7 +539,7 @@ class H(BaseHTTPRequestHandler):
         if cmd == "store_offsets":
             res["result"] = store_offsets()
             return self.send(res)
-        if cmd in ("relax_all", "relax", "set", "match", "undo_match"):
+        if cmd in ("relax_all", "relax", "set", "match", "undo_match", "set_motors"):
             stop_ramps()
         with lock:
             if cmd == "relax_all":
@@ -525,6 +564,10 @@ class H(BaseHTTPRequestHandler):
                 res = {"error": m} if m else res
             elif cmd == "match":
                 res = match({int(k): float(v) for k, v in req["corr"].items()})
+            elif cmd == "mock_push" and MOCK:      # tests only: turn a pretend motor by hand
+                ph.t[req["bus"]]["raw"] = (ph.t[req["bus"]]["raw"] + req["steps"]) % STEPS
+            elif cmd == "set_motors":
+                res = set_motors({int(k): v for k, v in req["found"].items()})
             elif cmd == "undo_match":
                 res = undo_match()
             elif cmd == "sign":
@@ -544,6 +587,7 @@ if __name__ == "__main__":
         for k, z in load_cal()["raw_zero"].items():
             ph.t[int(k)].update({"raw": z["raw"], ADDR_OFS: enc_ofs(z.get("offset", 0))})
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))   # a restart (pkill) also turns torque off below
+    load_map()
     load_signs()
     print(f"Board on {port_name}. Open http://localhost:8771/twin (3D) or http://localhost:8771 (zero tuning)")
     try:

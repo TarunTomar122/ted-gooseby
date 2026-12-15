@@ -88,6 +88,8 @@ Ted now runs from its own battery: the Mini560 powers the Pi, and the Pi sees al
 
 The live page showed the two legs in different poses when they should have matched. Two tries at setting the zeros by eye (a phone level, then turning the 3D model until it looked like Ted) both failed: the leg parts zigzag, so a straight leg does not look straight. Pushing each joint to its end stop is not good enough either, because at several ends the soft cable plugs touch before the plastic does.
 
-`cad/build_zero_jig.py` makes a flat tray from the leg parts' own outlines. Ted lies on his side in it: the body rests on a raised frame and the hip bracket, thigh, shin and foot each drop into their own pocket. That puts all 5 joints of a leg at zero at once. In CAD no part touches the jig at zero, and no part can turn more than 0.8 degrees in its pocket. Not printed yet.
+`cad/build_zero_jig.py` makes a flat tray from the leg parts' own outlines. Ted lies on his side in it: the body rests on a raised frame and the hip bracket, thigh, shin and foot each drop into their own pocket. That puts all 5 joints of a leg at zero at once. In CAD no part touches the jig at zero, and no part can turn more than 0.8 degrees in its pocket. We have not printed it: before that we noticed some left and right motors were swapped, which no zeroing could fix.
 
 **Lesson:** measure against a physical reference, never against how it looks.
+
+**Find motors:** the live page now shows one joint moving at a time. You copy the move on Ted by hand with the motors loose, and the page sees which motor turned and which way. Swapped or reversed motors fix themselves. Each leg also has its own panel and colour.
