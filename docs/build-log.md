@@ -83,3 +83,11 @@ Ted now runs from its own battery: the Mini560 powers the Pi, and the Pi sees al
 ## 14 Dec: Ted live in 3D
 
 `tools/ted_live.sh` starts a page that shows Ted's real pose in 3D, from the simulation's own meshes, about 14 times a second. Move a leg by hand and the model follows. Sliders move single joints (in simulation angles, clamped to the simulation's joint ranges), and buttons ramp both legs to the straight or crouch pose. A faint blue ghost shows the target while a joint is on its way. `sh tools/ted_live.sh mock` runs a pretend Ted, so the page works without the robot.
+
+## 15 Dec: zeroing by eye does not work, so we print a jig
+
+The live page showed the two legs in different poses when they should have matched. Two tries at setting the zeros by eye (a phone level, then turning the 3D model until it looked like Ted) both failed: the leg parts zigzag, so a straight leg does not look straight. Pushing each joint to its end stop is not good enough either, because at several ends the soft cable plugs touch before the plastic does.
+
+`cad/build_zero_jig.py` makes a flat tray from the leg parts' own outlines. Ted lies on his side in it: the body rests on a raised frame and the hip bracket, thigh, shin and foot each drop into their own pocket. That puts all 5 joints of a leg at zero at once. In CAD no part touches the jig at zero, and no part can turn more than 0.8 degrees in its pocket. Not printed yet.
+
+**Lesson:** measure against a physical reference, never against how it looks.

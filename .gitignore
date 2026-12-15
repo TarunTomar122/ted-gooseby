@@ -20,6 +20,7 @@ __pycache__/
 !/cad/build_cad.py
 !/cad/build_leg2.py
 !/cad/build_torso_print.py
+!/cad/build_zero_jig.py
 !/cad/export_sim.py
 !/cad/check_fit.py
 !/cad/check_servo_fit.py
@@ -35,6 +36,7 @@ __pycache__/
 /cad/stl/*
 !/cad/stl/leg3_*.stl
 !/cad/stl/torso1_*.stl
+!/cad/stl/zero_jig_*.stl
 !/cad/print/
 /cad/print/*
 !/cad/print/settings/
