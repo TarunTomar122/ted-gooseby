@@ -1,0 +1,9 @@
+{
+ "title": "Calm",
+ "note": "Trained to rock less. Steps on the spot at zero command, so not available for hold-to-walk.",
+ "marches_at_zero": true,
+ "order": 6,
+ "vx": 0.08,
+ "back": -0.06,
+ "wz": 0.6
+}

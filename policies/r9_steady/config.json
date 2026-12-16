@@ -1,0 +1,235 @@
+{
+ "ppo": {
+  "num_timesteps": 120000000,
+  "num_evals": 15,
+  "reward_scaling": 1.0,
+  "episode_length": 1000,
+  "normalize_observations": true,
+  "action_repeat": 1,
+  "unroll_length": 20,
+  "num_minibatches": 32,
+  "num_updates_per_batch": 4,
+  "discounting": 0.97,
+  "learning_rate": 0.0001,
+  "entropy_cost": 0.002,
+  "num_envs": 4096,
+  "batch_size": 256,
+  "max_grad_norm": 1.0,
+  "clipping_epsilon": 0.2,
+  "num_resets_per_eval": 1,
+  "num_eval_envs": 128
+ },
+ "env": {
+  "action_repeat": 1,
+  "action_scale": [
+   0.25,
+   0.5,
+   0.5,
+   0.4,
+   0.4,
+   0.25,
+   0.5,
+   0.5,
+   0.4,
+   0.4
+  ],
+  "ang_vel_yaw": [
+   -1.0,
+   1.0
+  ],
+  "cmd_resample_steps": 500,
+  "ctrl_dt": 0.02,
+  "dof_vel_scale": 0.05,
+  "dr": {
+   "com": 0.012,
+   "floor": [
+    0.25,
+    1.1
+   ],
+   "foot_lr": 0.2,
+   "force": [
+    1.4,
+    2.6
+   ],
+   "frictionloss": [
+    0.8,
+    4.0
+   ],
+   "kp": [
+    0.8,
+    1.25
+   ],
+   "mass": [
+    0.88,
+    1.15
+   ],
+   "play": [
+    0.6,
+    2.0
+   ],
+   "slope": 1.5
+  },
+  "episode_length": 1000,
+  "gait_table": "sim/gait_grid_hybrid.npz",
+  "hist": 6,
+  "hist_every": 4,
+  "lin_vel_x": [
+   -0.12,
+   0.12
+  ],
+  "lin_vel_y": [
+   0.0,
+   0.0
+  ],
+  "max_motor_velocity": 5.2,
+  "max_tilt_deg": 45.0,
+  "noise_config": {
+   "action_max_delay": 2,
+   "imu_max_delay": 2,
+   "joint_offset": 0.06,
+   "level": 1.0,
+   "scales": {
+    "ankle_pos": 0.08,
+    "gravity": 0.05,
+    "gyro": 0.1,
+    "hip_pos": 0.03,
+    "joint_vel": 2.5,
+    "knee_pos": 0.05
+   }
+  },
+  "push_config": {
+   "enable": true,
+   "interval_range": [
+    5.0,
+    10.0
+   ],
+   "magnitude_range": [
+    0.1,
+    0.3
+   ]
+  },
+  "quiet_commands": true,
+  "reward_config": {
+   "bob_free": 0.025,
+   "bob_scale": 0.1,
+   "head_reset_fix": true,
+   "idle_lift": [
+    0.002,
+    0.01
+   ],
+   "idle_rate": [
+    0.25,
+    1.0
+   ],
+   "idle_settle": 0.3,
+   "knee_free": 0.7,
+   "lift_height": 0.012,
+   "load_free": 0.25,
+   "roll_free_deg": 9.0,
+   "scales": {
+    "action_acc": -0.45,
+    "action_rate": -0.5,
+    "alive": 25.0,
+    "bob": 0.0,
+    "body_rate": 0.0,
+    "clear": 0.0,
+    "flat": 0.0,
+    "flight": 0.0,
+    "head_sway": -50.0,
+    "idle_motion": -3.0,
+    "imitation": 1.0,
+    "knee_load": 0.0,
+    "landing": -20.0,
+    "lift": 10.0,
+    "load_jump": 0.0,
+    "roll_excess": 0.0,
+    "slip": 0.0,
+    "stand_still": -0.2,
+    "torques": -0.001,
+    "torso_roll": -20.0,
+    "tracking_ang_vel": 14.0,
+    "tracking_lin_vel": 12.0
+   },
+   "tracking_sigma": 0.05,
+   "tracking_sigma_lin": 0.0025,
+   "vel_filter_tau": 0.45,
+   "vy_deadband": 0.01
+  },
+  "robust": {
+   "critic_sees": true,
+   "imu_tilt": 0.05,
+   "key_long": [
+    3.0,
+    8.0
+   ],
+   "key_pure": 0.6,
+   "key_short": [
+    0.3,
+    1.5
+   ],
+   "shove_every": 3.5,
+   "shove_force": 3.2,
+   "shove_time": [
+    0.08,
+    0.25
+   ],
+   "taps": true,
+   "torque_bias": 0.12
+  },
+  "rsi": true,
+  "servo": {
+   "acc_range": [
+    25.0,
+    60.0
+   ],
+   "fault_accel": [
+    0.12,
+    1.0
+   ],
+   "fault_duration": [
+    1.0,
+    5.0
+   ],
+   "fault_knee_acc": [
+    8.0,
+    16.0
+   ],
+   "fault_knee_prob": 0.0,
+   "fault_lag_max": 2,
+   "fault_persistent_prob": 0.5,
+   "fault_prob": 0.35,
+   "fault_speed": [
+    0.4,
+    1.0
+   ],
+   "fault_start": [
+    0.0,
+    5.0
+   ],
+   "fault_strength": [
+    0.6,
+    1.0
+   ],
+   "fault_two_prob": 0.5,
+   "ramp": true,
+   "vmax_range": [
+    4.2,
+    5.3
+   ]
+  },
+  "sim_dt": 0.002,
+  "soft_joint_pos_limit_factor": 0.95,
+  "solver": [
+   4.0,
+   8.0
+  ],
+  "zero_cmd_prob": 0.3
+ },
+ "obs": "{'privileged_state': (346,), 'state': (229,)}",
+ "seed": 0,
+ "symmetric": true,
+ "init": {
+  "path": "train/Open_Duck_Playground/runs/r9c/oldh/params_000052101120.pkl",
+  "sha256": "ddd4c3d2213fc4fc6d1154134ff64e4c2b96096243f07578afc175719b2d792a"
+ }
+}

@@ -58,4 +58,10 @@ __pycache__/
 !/sim/gait_grid.py
 !/sim/gait_grid.npz
 !/sim/gait_grid_hybrid.npz
+!/sim/gait_search.py
+!/sim/gait_table_sim.py
+!/sim/export_clockwork.py
+!/sim/searched/
+!/sim/gait_sim40.npz
+!/sim/gait_sim45.npz
 !/sim/render_hero.py

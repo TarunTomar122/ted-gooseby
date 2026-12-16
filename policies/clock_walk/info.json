@@ -1,0 +1,8 @@
+{
+ "order": 80,
+ "title": "Clockwork walk",
+ "note": "No AI and no balancing: a fixed walk found by trial in simulation.",
+ "vx": 0.08,
+ "back": -0.06,
+ "wz": 0.6
+}

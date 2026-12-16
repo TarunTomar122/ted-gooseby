@@ -1,0 +1,8 @@
+{
+ "title": "R8 Quiet (pilot)",
+ "note": "Use a support harness. Fell in three simulated slow-knee cases. Press Balance, then hold an arrow to move. Release to balance.",
+ "order": 8,
+ "vx": 0.03,
+ "back": -0.03,
+ "wz": 0.3
+}

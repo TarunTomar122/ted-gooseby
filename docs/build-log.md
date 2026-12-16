@@ -110,3 +110,18 @@ The garbage came from the Pi's I2C hardware, which loses the first bit of a byte
 
 **Lesson:** a safety stop must check its own sensor first. One bad number should never be able to drop the robot.
 
+## 15 Dec, evening: he leans, he drifts, he tips
+
+Ted walked on the floor, and the newest policy went sideways or fell over. The old December walk was better: it mostly slides, but it goes where it is told and stays up. Three things were wrong.
+
+1. **His zeros were off.** The left hip pitch was out by about 10 degrees, the right one by 7. He stood leaning back. Held straight by hand and saved again, the balance sensor went from 8.6 to 1.6 degrees.
+2. **The newest policy had hardly been trained**, and no policy had ever met a Ted as imperfect as the real one: crooked sensor, zeros off by 3 degrees, one foot with less grip, a slow motor.
+3. **One hot reading stopped a walk.** The temperature must now stay at 60 degrees for 2 seconds. A fault that a motor reports itself still stops him at once.
+
+## 16 Dec: round 9, a night of training
+
+The first result of the night was a mistake in the twin. On a slippery floor every policy fell over, even while standing still. That is not physics: the contact solver in the model file was set to 2 rounds, which is fast but wrong at low grip. With 20 rounds he stands on any floor. Training had used the same setting, so it had been teaching him with falls that cannot happen. Training now uses 4 rounds, which gives the right answer for about 30 % less speed.
+
+Then came 41 training runs in seven waves, 8 of them stopped early. What helped, in order of effect: the corrected solver, paying more for going where he is told (otherwise he learns that hardly moving is safest), a memory of the last half second, and a brain that treats left and right the same. He also holds his heading with the gyro now, and a short key press is walked out to two whole steps.
+
+**Lesson:** when every policy fails the same test, suspect the test.

@@ -38,9 +38,17 @@ Randomisation keeps the policy from relying on the twin being perfect. Every epi
 | 1 | Open Duck's recipe, with its randomisation bugs fixed | Walks, but rocks ±21° and walks a bit slow |
 | 2 | Scored speed more strictly | Speed fixed, but turning broke |
 | 3 | Hybrid gait table, speed scored over a whole stride | Turns again, rock ±10° |
-| 4 | Penalised the head swaying sideways | **Best: rock ±6.5°, head sway 40 mm** |
+| 4 | Penalised the head swaying sideways | Rock ±6.5°, head sway 40 mm |
+| 5–8 | Higher steps, real servo ramps, standing still, motor faults | Nice in the twin, but on the floor he drifted and tipped |
+| 9 | Contact solver fixed, every error of the real Ted, half a second of memory, left = right, heading hold | **Best in the twin: goes where he is told about 90 % of the time, the round 4 walk about 72 %** |
 
-The final policy is in [`policies/walk_r4b/`](../policies/walk_r4b/). On the current twin it walks forward at 0.105 m/s when asked for 0.10, backward at 0.074 m/s when asked for 0.08 and turns at 0.83 rad/s when asked for 0.80. Its biggest tilt is 11°, and it never falls.
+### Round 9: an exam instead of a nice average
+
+`tools/robust_exam.py` gives every policy the same key presses (forward, a tap, back, left, right, stop) on many different wrong Teds, and asks what a person would ask: did he tip over, and did he do what I said? With `--like` it uses 60 simulated Teds that behaved most like two recordings of the real one. `tools/surface_exam.py` changes one thing at a time: slippery floor, carpet, uneven tiles, small edges, a slope, a slow motor, a weak battery.
+
+The three new styles are in `policies/r9_steady`, `policies/r9_quick` and `policies/r9_stepper`. Training has to run with `solver=4:8`. The model file's 2 rounds blow him over on a grip below about 0.35 while he only stands.
+
+The round 4 policy is in [`policies/walk_r4b/`](../policies/walk_r4b/). On the current twin it walks forward at 0.105 m/s when asked for 0.10, backward at 0.074 m/s when asked for 0.08 and turns at 0.83 rad/s when asked for 0.80. Its biggest tilt is 11°, and it never falls.
 
 ## Running the training yourself
 
@@ -58,7 +66,7 @@ A quick CPU smoke test (about 10–15 minutes) checks that everything is wired u
 JAX_PLATFORMS=cpu ../.venv/bin/python -m playground.biped.runner --smoke --output_dir runs/smoke
 ```
 
-The command for the best policy (round 4) on a GPU:
+The command for the round 4 policy on a GPU:
 
 ```bash
 ../.venv/bin/python -m playground.biped.runner --num_timesteps 150000000 --num_envs 4096 \

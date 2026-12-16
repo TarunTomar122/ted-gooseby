@@ -1,4 +1,4 @@
-# Walking policy, round 4 (best so far)
+# Walking policy, round 4
 
 The network that makes Ted walk in the twin. It was trained for 151 million steps (81 minutes on one RTX 2080 Ti) with Brax PPO.
 
@@ -12,4 +12,4 @@ The network that makes Ted walk in the twin. It was trained for 151 million step
 
 It runs with the training code in the [Open Duck Playground fork](https://github.com/TarunTomar122/Open_Duck_Playground/tree/ted-gooseby). See [docs/sim-and-training.md](../../docs/sim-and-training.md) for how to watch it walk.
 
-It has only walked in simulation so far. The real robot comes next.
+On the real Ted (15 Dec 2026) it mostly slides its feet, but it goes roughly where it is told and stays up. Round 9 (`policies/r9_*`) does better in the twin; it has not been on the real robot yet.

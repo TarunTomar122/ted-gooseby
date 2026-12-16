@@ -14,10 +14,10 @@ if [ "$1" = "mock" ]; then
   sleep 2
 else
   HOST="${TED_HOST:-ted@ted.local}"
-  ssh "$HOST" 'mkdir -p ~/ted/tools/twin ~/ted/policies/walk_r4b'
+  ssh "$HOST" 'mkdir -p ~/ted/tools/twin ~/ted/policies'
   scp -q servo_id.py calib_server.py calib_page.html bno085.py policy.py "$HOST":~/ted/tools/
   scp -q twin/twin.html twin/model.json twin/mesh.bin "$HOST":~/ted/tools/twin/
-  scp -q ../policies/walk_r4b/policy.npz "$HOST":~/ted/policies/walk_r4b/
+  COPYFILE_DISABLE=1 tar -C ../policies -cf - $(cd ../policies && ls */policy.npz */info.json 2>/dev/null) | ssh "$HOST" 'tar -C ~/ted/policies -xf -'   # every walking style
   ssh "$HOST" 'pkill -f "[c]alib_server.py"; sleep 1; true'   # own ssh call: the pattern must not match its own shell
   ssh "$HOST" 'cd ~/ted/tools; export TED_CAL=$HOME/ted/calibration_zero.json
     setsid ~/venv/bin/python -u calib_server.py > ~/calib.log 2>&1 < /dev/null &

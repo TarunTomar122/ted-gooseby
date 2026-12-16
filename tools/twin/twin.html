@@ -53,7 +53,10 @@ body.match #match{background:var(--accent);border-color:var(--accent);color:#fff
 .jc{font-size:12px;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
 button:disabled{opacity:.45;cursor:default}
 #pstop{display:none} body.run #pstop{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700}
-body.run .top button:not(#relax):not(#pstop):not(#pwalk):not(#pstand){display:none}
+body.run .top button:not(#relax):not(#pstop):not(.pol){display:none}
+select{font:inherit;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 10px;max-width:210px}
+.go2{display:none} body.run .go2{display:inline-block} .pol.now{background:var(--go);color:#fff}
+#snote{flex-basis:100%;text-align:center;font-size:12px;color:var(--muted);min-height:17px} body.match #snote,body.wiz #snote,body.wiz select{display:none}
 .pol{border-color:var(--go);color:var(--go);font-weight:700}
 body.run .panel{pointer-events:none;opacity:.75} body.match .pol,body.match #imu{display:none!important}
 #wiz{display:none;position:fixed;left:326px;right:326px;bottom:20px;margin:auto;max-width:560px;background:var(--panel);backdrop-filter:blur(10px);border:2px solid var(--go);border-radius:16px;padding:16px 20px;text-align:center}
@@ -69,8 +72,12 @@ body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot
 <div class="top">
   <div class="brand"><h1>Ted live</h1><div class="status"><span class="dot" id="dot"></span><span id="st">connecting…</span></div></div>
   <button class="relax" id="relax" title="Space">Relax all</button>
+  <select id="style" class="pol" title="Walking style"></select>
   <button id="pstand" class="pol">Balance</button>
   <button id="pwalk" class="pol">Walk</button>
+  <button id="pback" class="pol go2">Back</button>
+  <button id="pleft" class="pol go2">Turn left</button>
+  <button id="pright" class="pol go2">Turn right</button>
   <button id="pstop">Stop</button>
   <button data-pose="zero">Straight</button>
   <button data-pose="crouch">Crouch</button>
@@ -80,6 +87,7 @@ body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot
   <button id="save" class="mbtn">Save as true pose</button>
   <button id="reset" class="mbtn">Start over</button>
   <button id="undo" hidden>Undo last save</button>
+  <div id="snote"></div>
 </div>
 <div class="panel atright" id="PL"><h2>Left leg <small>Ted's own left</small></h2><div id="L"></div></div>
 <div class="panel atleft" id="PR"><h2>Right leg <small>Ted's own right</small></h2><div id="R"></div></div>
@@ -370,8 +378,19 @@ async function tipTick(now) {
   const r = await post({cmd: 'imu_yaw', deg: ((yaw % 360) + 360) % 360}); tipEnd(r.ok ? 'Balance sensor is set up.' : r.error);
 }
 $('imu').onclick = () => { if (!up) return toast('The balance sensor is not answering'); tip = {i: 0, h: []}; document.body.classList.add('wiz'); tipShow(); };
-$('pstand').onclick = () => post(running ? {cmd: 'policy_cmd', vx: 0} : {cmd: 'policy', vx: 0});
-$('pwalk').onclick = () => post(running ? {cmd: 'policy_cmd', vx: .08} : {cmd: 'policy', vx: .08});
+let styles = [];
+const style = () => styles.find(p => p.name === $('style').value) ?? {vx: .08, back: -.06, wz: .6, note: ''};
+const showNote = () => { $('snote').textContent = style().note; try { localStorage.tedStyle = $('style').value; } catch {} };
+async function loadStyles() {
+  try { styles = await (await fetch('/policies', {cache: 'no-store'})).json(); } catch { return setTimeout(loadStyles, 1500); }
+  $('style').replaceChildren(...styles.map(p => new Option(p.title, p.name)));
+  let last = null; try { last = localStorage.tedStyle; } catch {}
+  if (styles.some(p => p.name === last)) $('style').value = last;
+  showNote();
+}
+loadStyles(); $('style').onchange = showNote;
+const drive = (id, f) => { $(id).onclick = () => { const [vx, wz] = f(style()); post(running ? {cmd: 'policy_cmd', vx, wz} : {cmd: 'policy', name: $('style').value, vx, wz}); }; };
+drive('pstand', () => [0, 0]); drive('pwalk', p => [p.vx, 0]); drive('pback', p => [p.back, 0]); drive('pleft', p => [0, p.wz]); drive('pright', p => [0, -p.wz]);
 $('pstop').onclick = () => post({cmd: 'policy_stop'});
 let running = false, lastNote = '';
 
@@ -393,13 +412,16 @@ async function poll() {
     }
     $('undo').hidden = !s.can_undo || matching;
     up = s.up; imuYaw = s.imu_yaw ?? 0; wizTick(s.joints); tipTick(up);
-    running = s.run.on; document.body.classList.toggle('run', running);
+    running = s.run.on; document.body.classList.toggle('run', running); $('style').disabled = running;
+    const [cx, , cw] = s.run.cmd ?? [0, 0, 0], now = !running ? '' : cw > 0 ? 'pleft' : cw < 0 ? 'pright' : cx > 0 ? 'pwalk' : cx < 0 ? 'pback' : 'pstand';
+    for (const b of ['pstand', 'pwalk', 'pback', 'pleft', 'pright']) $(b).classList.toggle('now', b === now);
     if (s.run.note !== lastNote) { lastNote = s.run.note; if (lastNote) toast(lastNote); }
     $('imu').textContent = s.imu_ready ? 'Redo balance sensor' : 'Set up balance sensor';
     const t = performance.now();
     if (t - lastHz > 1000) { hz = frames * 1000 / (t - lastHz); frames = 0; lastHz = t; }
     dot.className = 'dot ' + (s.mock ? 'mock' : 'live');
     st.textContent = s.mock ? `pretend Ted (no robot) · ${hz.toFixed(0)} Hz` : `live · ${hz.toFixed(0)} Hz`;
+    if (s.full_speed === false) st.textContent += ' · some motors are still slow';
     st.textContent += up ? ` · tilt ${(Math.acos(Math.min(1, up[2])) / D2R).toFixed(0)}°` : ' · no balance sensor';
     if (s.run.on) st.textContent = `policy ${s.run.note}${s.run.cmd?.[0] ? ', walking' : ''} · ${(s.run.hz || 0).toFixed(0)} steps/s${s.run.volt ? ' · ' + s.run.volt.toFixed(1) + ' V' : ''}`;
   } catch (e) {

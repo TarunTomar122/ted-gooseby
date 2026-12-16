@@ -1,0 +1,8 @@
+{
+ "title": "R9 Stepper",
+ "note": "Really lifts his feet (5-8 mm on an ordinary floor). Goes where you say a bit better than the old walk, but rocks the most.",
+ "order": -1,
+ "vx": 0.08,
+ "back": -0.06,
+ "wz": 0.6
+}
