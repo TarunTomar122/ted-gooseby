@@ -15,8 +15,8 @@ s = json.load(sys.stdin); r = s.get("run") or {}; held = [x["joint"] for x in s[
 if r.get("on"): sys.exit("Ted is walking or busy. Press Stop first.")
 if held: sys.exit("Ted is holding himself up (%s). Sit him down and press the loose button first." % ", ".join(held))'
 ssh $S $H "cp -p $R/tools/policy.py $R/tools/policy.py.before-$T; for p in $*; do [ -d $R/policies/\$p ] && cp -rp $R/policies/\$p ~/ted/\$p.before-$T; mkdir -p $R/policies/\$p; done; true"
-scp -q $S tools/policy.py $H:$R/tools/policy.py
-for p in $@; do scp -q $S policies/$p/policy.npz policies/$p/info.json $H:$R/policies/$p/; done
+ssh $S $H "cat > $R/tools/policy.py" < tools/policy.py          # not scp: it cannot take an IPv6 address
+for p in $@; do for f in policy.npz info.json; do ssh $S $H "cat > $R/policies/$p/$f" < policies/$p/$f; done; done
 # every style must load and take one step in his own Python before the page may use it
 ssh $S $H "cd $R/tools && ~/venv/bin/python - $*" <<'P' || { ssh $S $H "cp -p $R/tools/policy.py.before-$T $R/tools/policy.py"; echo "A style did not load, so the old controller is back."; exit 1; }
 import sys, time
