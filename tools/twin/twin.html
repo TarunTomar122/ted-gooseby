@@ -53,18 +53,30 @@ body.match #match{background:var(--accent);border-color:var(--accent);color:#fff
 .jc{font-size:12px;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
 button:disabled{opacity:.45;cursor:default}
 #pstop{display:none} body.run #pstop{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700}
-body.run .top button:not(#relax):not(#pstop):not(.pol){display:none}
+body.run .top button:not(#relax):not(#pstop):not(#voice):not(#simpush):not(.pol){display:none}
 select{font:inherit;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 10px;max-width:210px}
 .go2{display:none} body.run .go2{display:inline-block} .pol.now{background:var(--go);color:#fff}
 #snote{flex-basis:100%;text-align:center;font-size:12px;color:var(--muted);min-height:17px} body.match #snote,body.wiz #snote,body.wiz select{display:none}
 .pol{border-color:var(--go);color:var(--go);font-weight:700}
+.hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none} .hold.off{opacity:.45}
 body.run .panel{pointer-events:none;opacity:.75} body.match .pol,body.match #imu{display:none!important}
 #wiz{display:none;position:fixed;left:326px;right:326px;bottom:20px;margin:auto;max-width:560px;background:var(--panel);backdrop-filter:blur(10px);border:2px solid var(--go);border-radius:16px;padding:16px 20px;text-align:center}
 body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot{display:none}
 #wleg{font-size:15px;font-weight:700} #wdo{font-size:26px;font-weight:700;line-height:1.2;margin:4px 0}
 #wst{font-size:15px;color:var(--muted);min-height:22px;margin-bottom:10px} #wst.go{color:var(--go);font-weight:700}
 #wiz table{margin:8px auto;border-collapse:collapse;font-size:14px;text-align:left} #wiz td{padding:2px 12px} #wiz .bad{color:var(--red);font-weight:700}
+#keys{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;align-items:center;font-size:13px} body.match #keys,body.wiz #keys{display:none}
+#keys kbd{font:inherit;font-weight:700;border:1px solid var(--muted);border-radius:6px;background:var(--panel);padding:1px 7px;margin-right:3px} #keys.off .arrow{opacity:.45}
+#keys .on kbd{background:var(--go);border-color:var(--go);color:#fff} #kmsg,#vmsg{flex-basis:100%;text-align:center;font-weight:600} #vmsg:empty{display:none}
+#simbar{flex-basis:100%;text-align:center;font-size:13px;background:color-mix(in srgb,var(--accent) 14%,var(--panel));border:1px solid var(--accent);border-radius:12px;padding:8px 12px} #simbar button,#simbar select{padding:5px 9px;max-width:none} #simmsg{margin-top:5px;font-variant-numeric:tabular-nums}
+body.sim #imu,body.sim #match,body.sim #find,body.sim #undo,body.sim .foot .opts{display:none!important}
+#voice.on{background:var(--go);border-color:var(--go);color:#fff;font-weight:700}
 @media (max-width:1050px){.panel{width:230px}.top,.foot,#wiz{left:254px;right:254px}}
+@media (max-width:900px){   /* narrow: controls across the top, legs below them, options across the bottom */
+  .top,.foot,#wiz{left:12px;right:12px} .top{top:10px;gap:6px} .top button{padding:6px 10px} .foot .hint{margin:4px 0 0}
+  .panel{top:calc(var(--toph,200px) + 20px);width:min(230px,calc(50% - 18px));max-height:calc(100% - var(--toph,200px) - var(--footh,60px) - 44px)}
+  .panel.atleft{left:12px} .panel.atright{right:12px}
+}
 </style>
 </head>
 <body>
@@ -73,12 +85,14 @@ body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot
   <div class="brand"><h1>Ted live</h1><div class="status"><span class="dot" id="dot"></span><span id="st">connecting…</span></div></div>
   <button class="relax" id="relax" title="Space">Relax all</button>
   <select id="style" class="pol" title="Walking style"></select>
-  <button id="pstand" class="pol">Balance</button>
-  <button id="pwalk" class="pol">Walk</button>
-  <button id="pback" class="pol go2">Back</button>
-  <button id="pleft" class="pol go2">Turn left</button>
-  <button id="pright" class="pol go2">Turn right</button>
+  <button id="pstand" class="pol" title="Start here: Ted is asked to balance, not to walk">Balance</button>
+  <button id="pwalk" class="pol go2 hold" tabindex="-1" title="Hold to walk forward">Hold: forward</button>
+  <button id="pback" class="pol go2 hold" tabindex="-1" title="Hold to walk back">Hold: back</button>
+  <button id="pleft" class="pol go2 hold" tabindex="-1" title="Hold to turn left">Hold: turn left</button>
+  <button id="pright" class="pol go2 hold" tabindex="-1" title="Hold to turn right">Hold: turn right</button>
   <button id="pstop">Stop</button>
+  <button id="pgetup" title="Experimental, simulation-trained: from face-down or a side only. Stop or Space makes him loose.">Get up (experimental)</button>
+  <button id="voice" title="Say: forward, back, left, right, stop">Voice: off</button>
   <button data-pose="zero">Straight</button>
   <button data-pose="crouch">Crouch</button>
   <button id="find">Find motors</button>
@@ -88,6 +102,11 @@ body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot
   <button id="reset" class="mbtn">Start over</button>
   <button id="undo" hidden>Undo last save</button>
   <div id="snote"></div>
+  <div id="keys" class="off">
+    <span class="arrow" id="kup"><kbd>↑</kbd>Forward</span><span class="arrow" id="kdown"><kbd>↓</kbd>Back</span>
+    <span class="arrow" id="kleft"><kbd>←</kbd>Turn left</span><span class="arrow" id="kright"><kbd>→</kbd>Turn right</span>
+    <span><kbd>Space</kbd>Relax all</span><div id="kmsg"></div><div id="vmsg"></div>
+  </div>
 </div>
 <div class="panel atright" id="PL"><h2>Left leg <small>Ted's own left</small></h2><div id="L"></div></div>
 <div class="panel atleft" id="PR"><h2>Right leg <small>Ted's own right</small></h2><div id="R"></div></div>
@@ -97,7 +116,7 @@ body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot
     <label><input type="checkbox" id="ghost" checked> Show target</label>
     <label><input type="checkbox" id="floor" checked> Stand on floor</label>
   </div>
-  <p class="hint livehint">Drag a slider to move a joint. <b>Space</b> makes every motor loose.</p>
+  <p class="hint livehint">Drag a slider to move a joint. To walk, press <b>Balance</b> first, then <b>hold</b> an arrow key or a direction button. Let go and Ted is asked to balance. <b>Space</b> makes every motor loose.</p>
 </div>
 <div id="wiz"><div id="wleg"></div><div id="wdo"></div><div id="wst"></div><div id="wbtn"></div></div>
 <div id="msg"></div>
@@ -184,12 +203,54 @@ function setPose(robot, deg) {
     j.node.quaternion.setFromAxisAngle(j.axis, d * D2R);
   }
 }
+// How far each reading is from the joint's true angle (degrees), estimated on 17 Dec from 15 recordings of him standing with both feet flat (reports/side_drift_1905/zeros.py). Estimate again after any new zero or match.
+// 18 Dec 08:10: both hip rolls re-zeroed on Tarun's balanced crouch (flat under his weight), so their reading errors are 0 now.
+// Used for drawing only, so both feet stand on the floor as the real ones do. The numbers in the panels and everything sent to the motors stay as read.
+const READS_OFF = {l_hip_yaw: 0.34, l_hip_roll: 0, l_hip_pitch: -2.6, l_knee: 3.17, l_ankle: -1.36, r_hip_yaw: -2.2, r_hip_roll: 0, r_hip_pitch: 0.2, r_knee: -2.02, r_ankle: -1.25};
+const trueAngles = deg => { const o = {...deg}; for (const n in READS_OFF) if (o[n] != null) o[n] -= READS_OFF[n]; return o; };
 const _box = new THREE.Box3();
 function lowestZ(robot) {     // lowest point of the soles, in the robot's (z-up) frame
   robot.root.updateMatrixWorld(true);
   let z = Infinity;
   robot.root.traverse(o => { if (o.userData.sole) { _box.setFromObject(o); z = Math.min(z, _box.min.y); } });
   return z;
+}
+
+// ---------- simulated Ted (tools/ted_sim.py): /live then carries `sim`, and this whole part sleeps when it does not ----------
+let sim = null, simK = 0, simAt = 0; const simLine = [];
+const trail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: 0x1f8a4c})); trail.frustumCulled = false; world.add(trail);
+function simLive(s) {
+  if (!s) return;
+  if (!sim) {
+    document.title = 'Simulated Ted'; document.body.classList.add('sim'); ghostBox.checked = false;
+    const f = document.createElement('div'); f.id = 'simbar';
+    f.innerHTML = '<b>SIMULATION. The real Ted does not move.</b> <select id="simfloor"><option value="low">Slippery floor (closest to yours)</option><option value="high">Grippy floor</option></select> <button id="simpush">Push him</button> <button id="simreset">Back to the middle</button><div id="simmsg"></div>';
+    document.querySelector('.top').append(f);
+    $('simpush').onclick = () => post({cmd: 'sim_push'});
+    $('simreset').onclick = () => { simLine.length = 0; post({cmd: 'sim_reset'}); };
+    $('simfloor').onchange = () => { simLine.length = 0; post({cmd: 'sim_floor', floor: $('simfloor').value}); $('simfloor').blur(); };
+  }
+  sim = s; $('simfloor').disabled = $('simreset').disabled = running;
+  if (document.activeElement !== $('simfloor')) $('simfloor').value = s.floor;
+  const m = s.moved, way = (v, a, b) => `${Math.abs(v)} mm ${v < 0 ? b : a}`;
+  $('simmsg').textContent = s.fallen ? 'He fell. Press Balance and he is stood up again.' : s.limp ? 'Motors loose. Press Balance to stand him up.'
+    : m ? `This press: ${way(m[0], 'forward', 'back')}, ${way(m[1], 'left', 'right')}, turned ${Math.abs(m[2])}° ${m[2] < 0 ? 'right' : 'left'}. Highest lift: left foot ${m[3].toFixed(0)} mm, right foot ${m[4].toFixed(0)} mm.` : 'Press Balance, then hold an arrow key.';
+}
+function simFrame() {                                // plays the 50 frames a second back about 0.15 s late, so it is smooth
+  const F = sim.frames, last = F[F.length - 1][0], now = performance.now(), want = last - 8;
+  simK += (now - simAt) / 20; simAt = now;
+  if (Math.abs(want - simK) > 15) simK = want; else simK += (want - simK) * .05;
+  let i = F.findIndex(f => f[0] > simK); if (i < 1) i = i ? F.length - 1 : 1;
+  const a = F[i - 1], b = F[i], u = Math.max(0, Math.min(1, simK - a[0])), mix = k => a[k] + (b[k] - a[k]) * u, deg = {};
+  JOINTS.forEach(([, n], j) => { deg[n] = mix(8 + j); });
+  setPose(robot, deg); ghostBot.root.visible = false;
+  const r = robot.root; r.quaternion.copy(q([a[4], a[5], a[6], a[7]])).slerp(q([b[4], b[5], b[6], b[7]]), u);
+  r.position.set(mix(1), mix(2), mix(3)).sub(new THREE.Vector3().fromArray(model.bodies[0].pos).applyQuaternion(r.quaternion));
+  const dx = mix(1) - controls.target.x, dz = -mix(2) - controls.target.z;      // the camera goes along with him
+  for (const v of [controls.target, camera.position, ground.position, sun.position, sun.target.position]) { v.x += dx; v.z += dz; }
+  sun.target.updateMatrixWorld(); grid.position.set(Math.round(controls.target.x / .05) * .05, 0, Math.round(controls.target.z / .05) * .05);
+  const p = simLine[simLine.length - 1]; if (!p || Math.hypot(p.x - mix(1), p.y - mix(2)) > .002) {
+    simLine.push(new THREE.Vector3(mix(1), mix(2), .001)); if (simLine.length > 4000) simLine.shift(); trail.geometry.dispose(); trail.geometry = new THREE.BufferGeometry().setFromPoints(simLine); }
 }
 
 let robot, ghostBot, model;
@@ -260,15 +321,18 @@ function highlight(name, on, color = 0x2f6fd6) {
 const msgEl = document.getElementById('msg'); let msgT;
 function toast(t) { msgEl.textContent = t; msgEl.style.opacity = 1; clearTimeout(msgT); msgT = setTimeout(() => msgEl.style.opacity = 0, 2500); }
 async function post(body) {
+  const settled = takeover();                        // any other button or slider command ends steering
   try {
     const j = await (await fetch('/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})).json();
     if (j.error) toast(j.error);
     return j;
   } catch (e) { toast('Ted is not answering'); return {error: 'no answer'}; }
+  finally { settled(); }
 }
 document.getElementById('relax').onclick = () => post({cmd: 'relax_all'});
 document.querySelectorAll('[data-pose]').forEach(b => b.onclick = () => post({cmd: 'pose', targets: POSES[b.dataset.pose], seconds: 2.5}));
 addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); post({cmd: 'relax_all'}); } });
+addEventListener('keyup', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') e.preventDefault(); });      // or it clicks the button pressed last, such as Balance
 
 const $ = id => document.getElementById(id);
 $('match').onclick = () => setMatching(!matching);
@@ -379,27 +443,223 @@ async function tipTick(now) {
 }
 $('imu').onclick = () => { if (!up) return toast('The balance sensor is not answering'); tip = {i: 0, h: []}; document.body.classList.add('wiz'); tipShow(); };
 let styles = [];
-const style = () => styles.find(p => p.name === $('style').value) ?? {vx: .08, back: -.06, wz: .6, note: ''};
-const showNote = () => { $('snote').textContent = style().note; try { localStorage.tedStyle = $('style').value; } catch {} };
+const styleOf = name => styles.find(p => p.name === name), titleOf = name => styleOf(name)?.title ?? name;
+const style = () => styleOf(running ? runPolicy : $('style').value);      // while one runs, its own speeds count, not the menu's
+const showNote = () => { $('snote').textContent = style()?.note ?? ''; try { localStorage.tedStyle = $('style').value; } catch {} };
 async function loadStyles() {
   try { styles = await (await fetch('/policies', {cache: 'no-store'})).json(); } catch { return setTimeout(loadStyles, 1500); }
   $('style').replaceChildren(...styles.map(p => new Option(p.title, p.name)));
   let last = null; try { last = localStorage.tedStyle; } catch {}
+  last = new URLSearchParams(location.hash.slice(1)).get('style') || last;          // a link can pick the style: /twin#style=NAME
   if (styles.some(p => p.name === last)) $('style').value = last;
   showNote();
 }
 loadStyles(); $('style').onchange = showNote;
-const drive = (id, f) => { $(id).onclick = () => { const [vx, wz] = f(style()); post(running ? {cmd: 'policy_cmd', vx, wz} : {cmd: 'policy', name: $('style').value, vx, wz}); }; };
-drive('pstand', () => [0, 0]); drive('pwalk', p => [p.vx, 0]); drive('pback', p => [p.back, 0]); drive('pleft', p => [0, p.wz]); drive('pright', p => [0, -p.wz]);
+$('pstand').onclick = () => {                        // the only button that starts a policy, and always at zero speed
+  if (running) return post({cmd: 'policy_cmd', vx: 0, wz: 0});
+  const p = style(); if (!p) return toast('The walking styles are not loaded. Reload the page.');
+  post({cmd: 'policy', name: p.name, vx: 0, wz: 0});
+};
 $('pstop').onclick = () => post({cmd: 'policy_stop'});
-let running = false, lastNote = '';
+// Experimental get-up (18 Dec 2026): asks the server what it sees first, then needs a yes. Never starts by itself.
+$('pgetup').onclick = async () => {
+  if (running) return toast('Press Stop first.');
+  let c; try { c = await (await fetch('/getup_check', {cache: 'no-store'})).json(); } catch { return toast('Ted is not answering'); }
+  if (!c.ok) return toast(c.message);
+  if (!confirm(`Get up (experimental). Trained in simulation only.\n\nTed is ${c.message}. He will roll (from a side) and push himself up, using full torque for a few seconds.\n\nKeep a hand near him. Stop or Space makes every motor loose.\n\nStart?`)) return;
+  post({cmd: 'getup', route: c.route});
+};
+let running = false, runPolicy = '', lastNote = '';
+
+// ---------- arrow keys and direction buttons: hold to steer the policy that already runs. They never start one, and nothing resumes by itself ----------
+// The server lends us steering as steer_id. It takes the loan back (a new id) on any button command, or after 1 s without a heartbeat.
+const ARROWS = {ArrowUp: 'kup', ArrowDown: 'kdown', ArrowLeft: 'kleft', ArrowRight: 'kright'};
+const HOLDS = {pwalk: 'ArrowUp', pback: 'ArrowDown', pleft: 'ArrowLeft', pright: 'ArrowRight'};
+const BEAT = 100, FRESH = 1100, GIVE_UP = 1100;        // ms: between heartbeats; oldest /live to steer on; longest wait for an answer
+const arrows = new Set(), flying = new Set();        // held now: 'ArrowUp' is the key, 'ArrowUp#3' pointer 3 on its button; heartbeats not answered yet
+const has = k => [...arrows].some(a => a.split('#')[0] === k);
+let lease = null, manual = 0, after = 0, stopped = '';   // lease: {id, policy, seq, ok, bad, seen}; after: ignore any /live asked for before this
+const fresh = () => !!lease && performance.now() - lease.seen < FRESH;
+function typing() {
+  const e = document.activeElement;
+  return !!e && (e.isContentEditable || ['SELECT', 'TEXTAREA'].includes(e.tagName) || (e.tagName === 'INPUT' && e.type !== 'checkbox'));
+}
+function steerOff() {                                // why steering does nothing now, or ''
+  if (!running) return 'Press Balance to start. Ted walks only while you hold an arrow key or a direction button.';
+  if (matching || wiz || tip) return 'Steering is off during set-up.';
+  if (typing()) return 'Steering is off while a slider or menu is selected. Click the background.';
+  if (document.hidden || !document.hasFocus()) return 'Click this page first, then steer.';
+  if (!lease) return 'Steering is not ready yet. Wait until Ted is balancing.';
+  if (!fresh()) return 'Steering is off: waiting for news from Ted.';
+  const p = styleOf(lease.policy);
+  return p && [p.vx, p.back, p.wz].every(Number.isFinite) ? '' : `Steering is off: no speeds for ${lease.policy}. Reload the page.`;
+}
+function paintKeys() {
+  const off = steerOff(); if (!running) stopped = '';
+  $('keys').classList.toggle('off', !!off);
+  for (const k in ARROWS) $(ARROWS[k]).classList.toggle('on', has(k));
+  for (const id in HOLDS) $(id).classList.toggle('off', !!off);
+  $('kmsg').textContent = stopped || off || `Hold an arrow key or a direction button to steer ${titleOf(lease.policy)}. Let go and Ted is asked to balance; older styles may still step on the spot.`;
+}
+async function sendKeys(vx, wz) {
+  const L = lease, seq = ++L.seq, ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), GIVE_UP);
+  let error = '', lost = false; flying.add(ctl);
+  try {
+    const j = await (await fetch('/', {method: 'POST', headers: {'Content-Type': 'application/json'}, keepalive: !vx && !wz, signal: ctl.signal,
+      body: JSON.stringify({cmd: 'policy_keys', steer_id: L.id, seq, vx, wz})})).json();
+    if (j.error) error = j.error; else { L.ok = Math.max(L.ok, seq); L.bad = 0; }
+  } catch (e) { error = 'Ted is not answering'; lost = true; }
+  clearTimeout(timer); flying.delete(ctl);
+  if (!error || L !== lease || seq < L.ok) return;   // an old answer says nothing about what we do now
+  if (lost || seq === L.seq || ++L.bad > 2) dropLease(`Steering stopped: ${error}`);
+}
+function steer() {
+  const p = styleOf(lease.policy), up = has('ArrowUp') - has('ArrowDown'), left = has('ArrowLeft') - has('ArrowRight');
+  sendKeys(up > 0 ? p.vx : up < 0 ? p.back : 0, left * p.wz || 0);
+}
+function letGo(a) {                                  // one key or pointer is up; the others still count
+  if (!arrows.has(a)) return;
+  if (steerOff()) return cancelKeys('');
+  arrows.delete(a); steer(); paintKeys();
+}
+function cancelKeys(why) {                           // let go of everything, and say zero if we still may
+  if (!arrows.size) return;
+  arrows.clear(); stopped = why; if (fresh()) sendKeys(0, 0);
+  paintKeys();
+}
+function dropLease(why) { if (arrows.size) stopped = why; arrows.clear(); lease = null; after = performance.now(); paintKeys(); }
+function takeover() {                                // no zero here: the button's own command is the newer wish
+  manual++; dropLease(''); stopped = ''; for (const c of flying) c.abort();
+  return () => { manual--; after = performance.now(); };
+}
+function steerLive(run, asked) {                     // asked: when this /live was requested
+  if (manual || asked <= after) return;              // it may be from before the last button command
+  const id = run.on && typeof run.steer_id === 'string' ? run.steer_id : '', seq = Number.isInteger(run.steer_seq) ? run.steer_seq : 0;
+  if (!id) { if (lease) dropLease('Steering stopped.'); return; }
+  if (lease?.id !== id || lease.policy !== run.policy) {
+    if (arrows.size) stopped = 'Steering stopped. Let go, then press again.';
+    arrows.clear(); lease = {id, policy: run.policy, seq, ok: 0, bad: 0, seen: asked};
+  } else {
+    if (seq > lease.seq) { if (arrows.size) stopped = 'Another page is steering Ted.'; arrows.clear(); lease.seq = seq; }
+    lease.seen = asked;
+  }
+}
+addEventListener('keydown', e => {
+  if (['Meta', 'Control', 'Alt'].includes(e.key)) return cancelKeys('');      // with these held the browser can lose the key-up
+  if (!Object.hasOwn(ARROWS, e.key)) return;
+  if (arrows.has(e.key)) e.preventDefault();
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || steerOff()) return;
+  e.preventDefault(); stopped = ''; voiceDrop(); arrows.add(e.key); steer(); paintKeys();
+});
+addEventListener('keyup', e => letGo(e.key));
+for (const [id, k] of Object.entries(HOLDS)) {
+  const b = $(id), name = e => `${k}#${e.pointerId}`, lost = e => { if (arrows.has(name(e))) cancelKeys(''); };
+  b.addEventListener('pointerdown', e => {
+    if (e.button || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+    if (typing()) document.activeElement.blur();
+    const off = steerOff(); if (off) return toast(off);
+    try { b.setPointerCapture(e.pointerId); } catch { return; }      // without it a release outside the button could be missed
+    stopped = ''; voiceDrop(); arrows.add(name(e)); steer(); paintKeys();
+  });
+  b.addEventListener('pointerup', e => letGo(name(e)));
+  b.addEventListener('pointermove', e => { if (!(e.buttons & 1)) letGo(name(e)); });      // left button up while another is still down
+  b.addEventListener('pointercancel', lost); b.addEventListener('lostpointercapture', lost);
+  b.addEventListener('mousedown', e => { if (arrows.size) e.preventDefault(); });         // taking the focus would let go at once
+  b.addEventListener('contextmenu', e => { e.preventDefault(); e.stopPropagation(); });   // a long touch is a hold, not a menu
+}
+for (const ev of ['blur', 'pagehide', 'contextmenu', 'focusin', 'focusout']) addEventListener(ev, () => cancelKeys(''));
+document.addEventListener('visibilitychange', () => { if (document.hidden) cancelKeys(''); });
+setInterval(() => {
+  voiceTick();
+  if (arrows.size) { if (steerOff()) cancelKeys('Steering stopped. Let go, then press again.'); else if (flying.size < 3) steer(); }
+  paintKeys();
+}, BEAT);
+
+// ---------- voice: a spoken command is a key held down for a few seconds ('ArrowUp#voice'), so everything that ends a held key ends it too ----------
+// Never miss a command (16 Dec 2026, for a demo): one command word anywhere in a sentence counts at once, so talking near him can move him too.
+// He also stops by himself after VOICE.go or VOICE.turn, and at once when the microphone or the recogniser falls behind.
+// The recogniser (Vosk, 41 MB, kept by the browser) runs in this page: no sound leaves this computer. Voice never starts Balance and never makes motors loose.
+const VOICE = {go: 4000, turn: 2500, rest: 1000, deaf: 600, chunk: 800};      // ms, ms, ms between two directions, ms, samples at 16 kHz
+const VOSK = {js: 'https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js', sri: 'sha384-nqyY8clHf93uBYFkgkACShMTuvE3U57yXSJaf0Ws+XgzcoUe6OB/1BiOfHqKOWeg',
+  model: 'https://ccoreilly.github.io/vosk-browser/models/vosk-model-small-en-us-0.15.tar.gz'};
+// One word is enough, anywhere in what is said. The odd ones are what the recogniser makes of the same word in a hurry or an accent.
+const SAY = {ArrowUp: ['forward', 'forwards', 'foreword', 'ahead', 'straight', 'front'], ArrowDown: ['back', 'backward', 'backwards', 'behind', 'reverse'],
+  ArrowLeft: ['left', 'lift', 'laughed'], ArrowRight: ['right', 'write', 'rights'], stop: ['stop', 'stopped', 'stops', 'top', 'halt', 'wait']};
+const NAMES = {ArrowUp: 'going forward', ArrowDown: 'going back', ArrowLeft: 'turning left', ArrowRight: 'turning right'};
+const PHRASE = Object.fromEntries(Object.entries(SAY).flatMap(([k, l]) => l.map(w => [w, k])));
+let ear = null, spoken = null, next = null;          // ear: the open microphone; spoken: {a, until}; next: {k, at, id}, waits for him to stand first
+const vsay = t => { $('vmsg').textContent = t; };
+function voiceDrop() { if (spoken) arrows.delete(spoken.a); spoken = next = null; }      // a real key takes over, or nothing at all
+function voiceStop(why) { const a = spoken?.a; spoken = next = null; if (a) letGo(a); if (why) vsay(why); }
+function voiceStart(k) {
+  const turn = k === 'ArrowLeft' || k === 'ArrowRight', ms = turn ? VOICE.turn : VOICE.go; next = null; stopped = '';
+  spoken = {a: `${k}#voice`, until: performance.now() + ms}; arrows.add(spoken.a); steer(); paintKeys();
+  vsay(`Heard you: ${NAMES[k]}, for ${ms / 1000} s at most. Say "stop" to stop sooner.`);
+}
+function voiceGo(k) {
+  const off = steerOff(); if (off) return vsay(`Heard you, but: ${off}`);
+  if (spoken && !arrows.has(spoken.a)) spoken = null;
+  if ([...arrows].some(a => a !== spoken?.a)) return vsay('Heard you, but a key or button is held down.');
+  if (spoken && spoken.a !== `${k}#voice`) {         // never straight from one direction into another
+    voiceStop(`Heard you: stopping first, then ${NAMES[k]}.`); next = {k, at: performance.now() + VOICE.rest, id: lease?.id}; return;
+  }
+  voiceStart(k);
+}
+function voiceTick() {
+  const t = performance.now();
+  if (spoken && !arrows.has(spoken.a)) { spoken = null; vsay('Stopped.'); }
+  if (ear?.ready && (t - ear.last > VOICE.deaf || ear.sent - ear.heard > VOICE.deaf / 50)) { if (spoken || next) voiceStop('Stopped: I could not hear you for a moment.'); }
+  else if (spoken && t > spoken.until) voiceStop('Stopped by himself. Say it again to go on.');
+  if (next && (steerOff() || lease.id !== next.id || arrows.size)) next = null; else if (next && t > next.at) voiceStart(next.k);
+}
+function voiceHeard(text, done) {                    // text so far; acts on the newest command word at once; done: the sentence is over
+  const said = text.split(' ').map(w => PHRASE[w]).filter(Boolean), k = said.at(-1);
+  if (k && (said.length > ear.n || k !== ear.k)) { if (k === 'stop') { cancelKeys(''); voiceStop('Heard you: stop.'); } else voiceGo(k); }
+  if (k) { ear.n = said.length; ear.k = k; }
+  if (done) { ear.n = 0; ear.k = ''; }
+}
+function voiceOff(why = '') {
+  const e = ear; ear = null; voiceStop(); vsay(why); $('voice').textContent = 'Voice: off'; $('voice').classList.remove('on');
+  for (const t of e?.mic?.getTracks() ?? []) t.stop();
+  e?.ctx?.close(); e?.rec?.remove();
+}
+let vosk = null;                                     // the loaded recogniser, kept when voice goes off and on again
+function loadVosk() {
+  return vosk ??= (async () => {
+    if (!window.Vosk) await new Promise((ok, no) => { const e = document.createElement('script'); Object.assign(e, {src: VOSK.js, integrity: VOSK.sri, crossOrigin: 'anonymous', onload: ok, onerror: () => no(Error('the recogniser did not load'))}); document.head.append(e); });
+    return Vosk.createModel(VOSK.model);
+  })().catch(e => { vosk = null; throw e; });
+}
+$('voice').onclick = async () => {
+  if (ear) return voiceOff();
+  const e = ear = {sent: 0, heard: 0, last: 0, n: 0, k: ''}; $('voice').textContent = 'Voice: starting…'; vsay('Getting voice ready. The first time this downloads 47 MB.');
+  try {
+    const mic = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
+    if (ear !== e) return mic.getTracks().forEach(t => t.stop());
+    e.mic = mic; const model = await loadVosk(); if (ear !== e) return;
+    e.rec = new model.KaldiRecognizer(16000, JSON.stringify([...Object.keys(PHRASE), 'go', 'walk', 'move', 'turn', '[unk]']));
+    const on = (t, done) => { if (ear !== e) return; e.heard++; voiceHeard(t ?? '', done); };
+    e.rec.on('partialresult', m => on(m.result.partial, false)); e.rec.on('result', m => on(m.result.text, true));
+    e.ctx = new AudioContext({sampleRate: 16000});
+    const code = `registerProcessor('ear', class extends AudioWorkletProcessor { constructor() { super(); this.b = new Float32Array(${VOICE.chunk}); this.n = 0; }
+      process([i]) { if (i[0]) for (const v of i[0]) { this.b[this.n++] = v; if (this.n === this.b.length) { this.port.postMessage(this.b); this.b = new Float32Array(this.n); this.n = 0; } } return true; } })`;
+    const url = URL.createObjectURL(new Blob([code], {type: 'text/javascript'})); await e.ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url); if (ear !== e) return;
+    const node = new AudioWorkletNode(e.ctx, 'ear'); node.port.onmessage = m => { if (ear !== e) return; e.last = performance.now(); e.sent++; e.rec.acceptWaveformFloat(m.data, 16000); };
+    e.ctx.createMediaStreamSource(mic).connect(node); node.connect(e.ctx.destination);
+    mic.getAudioTracks()[0].addEventListener('ended', () => { if (ear === e) voiceOff('Voice is off: the microphone was unplugged.'); });
+    await e.ctx.resume(); e.last = performance.now(); e.ready = true;
+    $('voice').textContent = 'Voice: on'; $('voice').classList.add('on'); vsay('Listening. Press Balance, then say: forward, back, left, right, stop.');
+  } catch (x) { if (ear === e) voiceOff(x.name === 'NotAllowedError' ? 'Voice is off: allow the microphone for this page, then try again.' : `Voice is off: ${x.message}`); }
+};
 
 const dot = document.getElementById('dot'), st = document.getElementById('st');
 let hz = 0, frames = 0, lastHz = performance.now(), failing = 0;
 async function poll() {
+  const asked = performance.now();
   try {
     const s = await (await fetch('/live', {cache: 'no-store'})).json();
-    failing = 0; frames++;
+    running = s.run.on; runPolicy = running ? s.run.policy : ''; steerLive(s.run, asked);
+    failing = 0; frames++; simLive(s.sim);
     for (const j of s.joints) {
       if (j.deg != null) live[j.joint] = j.deg;
       held[j.joint] = j.held;
@@ -412,7 +672,12 @@ async function poll() {
     }
     $('undo').hidden = !s.can_undo || matching;
     up = s.up; imuYaw = s.imu_yaw ?? 0; wizTick(s.joints); tipTick(up);
-    running = s.run.on; document.body.classList.toggle('run', running); $('style').disabled = running;
+    document.body.classList.toggle('run', running); $('style').disabled = running;
+    if (running) {                                   // the menu shows what really runs
+      if (document.activeElement === $('style')) $('style').blur();
+      if ($('style').value !== runPolicy) $('style').value = runPolicy;
+      $('snote').textContent = style()?.note ?? '';
+    }
     const [cx, , cw] = s.run.cmd ?? [0, 0, 0], now = !running ? '' : cw > 0 ? 'pleft' : cw < 0 ? 'pright' : cx > 0 ? 'pwalk' : cx < 0 ? 'pback' : 'pstand';
     for (const b of ['pstand', 'pwalk', 'pback', 'pleft', 'pright']) $(b).classList.toggle('now', b === now);
     if (s.run.note !== lastNote) { lastNote = s.run.note; if (lastNote) toast(lastNote); }
@@ -420,11 +685,12 @@ async function poll() {
     const t = performance.now();
     if (t - lastHz > 1000) { hz = frames * 1000 / (t - lastHz); frames = 0; lastHz = t; }
     dot.className = 'dot ' + (s.mock ? 'mock' : 'live');
-    st.textContent = s.mock ? `pretend Ted (no robot) · ${hz.toFixed(0)} Hz` : `live · ${hz.toFixed(0)} Hz`;
+    st.textContent = s.sim ? `simulated Ted (no robot) · ${hz.toFixed(0)} Hz` : s.mock ? `pretend Ted (no robot) · ${hz.toFixed(0)} Hz` : `live · ${hz.toFixed(0)} Hz`;
     if (s.full_speed === false) st.textContent += ' · some motors are still slow';
-    st.textContent += up ? ` · tilt ${(Math.acos(Math.min(1, up[2])) / D2R).toFixed(0)}°` : ' · no balance sensor';
-    if (s.run.on) st.textContent = `policy ${s.run.note}${s.run.cmd?.[0] ? ', walking' : ''} · ${(s.run.hz || 0).toFixed(0)} steps/s${s.run.volt ? ' · ' + s.run.volt.toFixed(1) + ' V' : ''}`;
+    st.textContent += up ? ` · lean ${up[1] >= 0 ? 'right' : 'left'} ${Math.abs(Math.asin(up[1]) / D2R).toFixed(1)}° · ${up[0] >= 0 ? 'forward' : 'back'} ${Math.abs(Math.asin(up[0]) / D2R).toFixed(1)}°` : ' · no balance sensor';   // sensor: up[1] > 0 = leaning to his right
+    if (s.run.on) st.textContent = `${titleOf(runPolicy)}: ${s.run.note}${s.run.cmd?.[0] ? ', walking' : ''} · ${(s.run.hz || 0).toFixed(0)} steps/s${s.run.volt ? ' · ' + s.run.volt.toFixed(1) + ' V' : ''}`;
   } catch (e) {
+    if (lease) dropLease('Steering stopped: Ted is not answering');
     if (++failing > 3) { dot.className = 'dot off'; st.textContent = 'Ted is not answering'; }
   }
   setTimeout(poll, 60);
@@ -437,6 +703,8 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
+for (const [sel, v] of [['.top', '--toph'], ['.foot', '--footh']])      // narrow screens stack the leg panels between these two
+  new ResizeObserver(([e]) => document.documentElement.style.setProperty(v, e.target.offsetHeight + 'px')).observe(document.querySelector(sel));
 // Each leg's panel sits on the side of the screen where that leg is (it swaps when you look from behind).
 let pressing = false; addEventListener('pointerdown', e => { pressing = !!e.target.closest?.('.panel'); }, true); addEventListener('pointerup', () => { pressing = false; }, true);
 const _v = new THREE.Vector3();
@@ -454,9 +722,11 @@ function frame() {
       for (const [, n] of JOINTS) now[n] = 0;
       const st = STEPS[wiz.i]; if (st) now[st.name] = st.deg * (.5 - .5 * Math.cos(performance.now() / 450));
     }
-    setPose(robot, now); placePanels();
+    const drawn = sim || matching || wiz ? d => d : trueAngles;      // while matching, the model must show the plain readings
+    setPose(robot, drawn(now)); placePanels();
+    if (sim) { simFrame(); controls.update(); return renderer.render(scene, camera); }
     const g = {...live, ...goal};
-    setPose(ghostBot, g);
+    setPose(ghostBot, drawn(g));
     const anyGoal = Object.keys(goal).some(k => Math.abs(goal[k] - (live[k] ?? 0)) > 1.5);
     ghostBot.root.visible = ghostBox.checked && anyGoal && !matching && !wiz;
     // Torso height: stand on the floor (lowest sole at z=0), or hang at the design height.

@@ -1,0 +1,8 @@
+{
+ "title": "N26 · Bigger Steps 2 (experimental)",
+ "note": "N25 retrained with a reward for Duck-sized hip-pitch and ankle swings (simulation only). In the twin it falls as rarely as N22 (4/120 incl. hard shoves) where N25 fell 7, is as straight as N25 and a little slower (92 mm/s). Support Ted and try a short forward hold.",
+ "order": -2.98,
+ "vx": 0.1,
+ "back": -0.06,
+ "wz": 0.6
+}

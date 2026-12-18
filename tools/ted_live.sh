@@ -15,7 +15,7 @@ if [ "$1" = "mock" ]; then
 else
   HOST="${TED_HOST:-ted@ted.local}"
   ssh "$HOST" 'mkdir -p ~/ted/tools/twin ~/ted/policies'
-  scp -q servo_id.py calib_server.py calib_page.html bno085.py policy.py "$HOST":~/ted/tools/
+  scp -q servo_id.py calib_server.py calib_page.html bno085.py policy.py rl_forward.py "$HOST":~/ted/tools/
   scp -q twin/twin.html twin/model.json twin/mesh.bin "$HOST":~/ted/tools/twin/
   COPYFILE_DISABLE=1 tar -C ../policies -cf - $(cd ../policies && ls */policy.npz */info.json 2>/dev/null) | ssh "$HOST" 'tar -C ~/ted/policies -xf -'   # every walking style
   ssh "$HOST" 'pkill -f "[c]alib_server.py"; sleep 1; true'   # own ssh call: the pattern must not match its own shell

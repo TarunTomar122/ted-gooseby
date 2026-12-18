@@ -1,6 +1,6 @@
 """Film policies side by side while the same keys are pressed: forward, a tap, back, left, right. On one imperfect Ted.
 
-    train/.venv/bin/python tools/render_drive.py OUT.mp4 "Title=POLICY.npz[:opts]" ... [ted=3] [ground=tiles] [fric=.35] [like=1]"""
+    train/.venv/bin/python tools/render_drive.py OUT.mp4 "Title=POLICY.npz[:opts]" ... [ted=3] [ground=tiles] [fric=.35] [like=1] [bend=1]"""
 import json, sys
 from pathlib import Path
 import imageio.v2 as iio
@@ -10,12 +10,14 @@ from PIL import Image, ImageDraw, ImageFont
 from robust_exam import spec
 from robust_sim import model, ted, walk
 
-A = dict(a.split("=", 1) for a in sys.argv[2:]); i = int(A.pop("ted", 3)); ground = A.pop("ground", None); fric = A.pop("fric", None); like = A.pop("like", None)
+A = dict(a.split("=", 1) for a in sys.argv[2:]); i = int(A.pop("ted", 3)); ground = A.pop("ground", None); fric = A.pop("fric", None); like = A.pop("like", None); bend = A.pop("bend", None)
 PL = [("stand", (0, 0, 0), 1), ("FORWARD", (.08, 0, 0), 4), ("", (0, 0, 0), 1), ("tap", (.08, 0, 0), .4), ("", (0, 0, 0), 1.2), ("BACK", (-.06, 0, 0), 3), ("", (0, 0, 0), 1), ("LEFT", (0, 0, .5), 2.5), ("", (0, 0, 0), 1), ("RIGHT", (0, 0, -.5), 2.5), ("", (0, 0, 0), 1)]
 C = np.concatenate([np.tile(c, (round(s / .02), 1)) for _, c, s in PL]).astype(float); L = sum([[n] * round(s / .02) for n, _, s in PL], [])
 t = ted(np.random.default_rng(50000 + i), 1.0)
 if like:
     k0 = json.loads((Path(__file__).parent.parent / "sim/real_like_teds.json").read_text())[i % 60]; t = {**{a: np.array(b) if isinstance(b, list) else b for a, b in k0.items() if a != "slow"}, "slow": {int(a): b for a, b in k0["slow"].items()}}
+if bend:                                          # the Ted of calm_exam.py: his plastic gives
+    from calm_exam import bendy; t = bendy(i)
 t["kicks"] = []
 if fric: t["fric"] = float(fric)
 m = model(ground); d = mujoco.MjData(m); W, H = 560, 420; r = mujoco.Renderer(m, H, W); o = mujoco.MjvOption(); o.geomgroup[:] = [1, 1, 1, 0, 0, 0]

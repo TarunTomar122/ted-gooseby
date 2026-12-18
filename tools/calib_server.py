@@ -154,7 +154,7 @@ def halt_now(limp):
 # steer_lock is only ever held for a few assignments, never while talking to a motor or waiting for
 # `lock`, so keys cannot hold up a stop.
 steer_lock = threading.Lock()
-STEER_HOLD = 0.35                                   # s a held key counts without a new message
+STEER_HOLD = 1.0                                    # s a held key counts without a new message. Was 0.35: his Wi-Fi sometimes goes quiet for up to 0.9 s (17 Dec 2026)
 STEER_FRESH, STEER_STALE = 2.0, 3.0                 # s an idle token lasts: until /live renews it, until keys refuse it
 STAND = (0.0, 0.0, 0.0)                             # ask for balance. Only a key or button held down asks for more, see steer_keys
 HOLD_TO_WALK = "Ted only walks while you hold a key or button. Press Balance first, then hold an arrow. If you see no hold buttons, reload the page."
@@ -1161,14 +1161,14 @@ def policy_loop(seconds, name):
     With WALK_MONITOR: motors unfit at the start mean nothing is written at all; heat or a motor fault later makes Ted loose."""
     import numpy as np
 
-    from policy import Policy
     log, why, fall = [], "stopped", False
     fault = stuck = None                            # fault: stay put afterwards. stuck: the joint that did not follow
     refused = False                                 # by the motor monitor, before anything was written
     full = False                                    # every motor confirmed full speed and torque
     info, follow, missed, late = {}, Follow(), 0, 0
     try:
-        P = Policy(POLICY_DIR / name / "policy.npz")
+        from rl_forward import load_policy
+        P = load_policy(POLICY_DIR / name / "policy.npz")
         caps = steer_caps(name)
         if WALK_MONITOR:
             info["monitor"] = run["monitor"] = {"max_temp_c": {}}
@@ -1340,6 +1340,174 @@ def policy_loop(seconds, name):
             ramp({1: 0, 2: 0, 3: -31.5, 4: 63, 5: -31.5, 6: 0, 7: 0, 8: -31.5, 9: 63, 10: -31.5}, 1.0, lambda: not run["limp"])
 
 
+# ---- experimental get-up (added 18 Dec 2026; opt-in from the page, never started by anything else) ----------------------
+# The scripted face-down / side get-up plus a bounded residual policy, trained in simulation only
+# (reports/getup_1218/residual). Only from face-down or a side; refused on his back, sitting or anything unclear.
+# Safety: motors unfit at the start (heat, faults) mean nothing is written; then every joint is held where it is and only
+# then given full torque. Ted goes loose on Stop, Relax all, a quiet balance sensor, a lost motor, a motor fault or heat
+# (watch_motors), a joint at 80 % load or more for 1.5 s (before the servo's own cut-out after 2 s), any error, and the time
+# limit. Only when he has stood upright for 1 s does he keep his torque and move to the crouch.
+GETUP_DIR = Path(__file__).parent / "getup"
+GETUP_LOAD_PCT, GETUP_LOAD_LEN = 80.0, 75          # % of full load, readings in a row (1.5 s at 50 Hz)
+GETUP_SPARE, GETUP_MAX = 3.0, 12.0                  # s after the motion's own length; s at most in all
+GETUP_REST = 30.0                                   # s between attempts, so hot motors can cool
+GETUP_UP_LEN = 50                                   # readings within 15 degrees of upright (1 s) to count as up
+getup_last = {"end": 0.0}
+
+
+def getup_module():
+    if str(GETUP_DIR) not in sys.path:
+        sys.path.insert(0, str(GETUP_DIR))
+    import getup_ted
+    return getup_ted
+
+
+def getup_check():
+    """What the get-up would do now, from the balance sensor alone. Reads nothing from the motors."""
+    try:
+        gt = getup_module()
+    except Exception as e:
+        return {"ok": False, "message": f"The get-up is not installed: {e!r}"}
+    g, up, age = body_imu()
+    if age > 0.2:
+        return {"ok": False, "message": "The balance sensor is not answering."}
+    ok, route, msg = gt.classify(up, g)
+    return {"ok": ok, "route": route, "message": msg, "up": [round(v, 3) for v in up]}
+
+
+def getup_thread(route):
+    try:
+        getup_loop(route)
+    finally:
+        getup_last["end"] = time.monotonic()
+        with lock:
+            run["on"] = run["busy"] = False
+
+
+def getup_loop(route):
+    import numpy as np
+
+    log, why, loose, refused, stood = [], "stopped", True, False, False
+    info, hot, low = {"route": route}, [0] * 10, 0
+    try:
+        G = getup_module().GetUp(GETUP_DIR / "getup_ted.npz")
+        info["monitor"] = run["monitor"] = {"max_temp_c": {}}
+        hot_run.clear()
+        bad = monitor_refuses()
+        if bad:
+            refused, why = True, f"did not start: {bad}"
+            return
+        run["note"] = "get-up: holding where he lies"
+        with lock:
+            if not run["on"]:
+                return
+            for i in IDS:                           # torque on at the present position: nothing moves yet
+                hold(i)
+        wrong, info["settings"] = set_motion(IDS, POLICY_TORQUE, FULL_ACC, 0, lambda: not run["on"],
+                                             {"torque on": 1, "acceleration cap": FULL_ACC})
+        if not wrong and WALK_ACC_REPEAT and run["on"]:
+            wrong, _ = repeat_acc(info["settings"], lambda: not run["on"])
+        if wrong:
+            why = "did not start: " + "; ".join(f"{label(i)} {m}" for i, m in wrong.items())
+            return
+        for _ in range(3):
+            with lock:
+                last = read_pos_speed()
+            if last:
+                break
+        else:
+            why = "did not start: " + (label(run["lost"]) if run.get("lost") else "a motor") + " did not answer"
+            return
+        g, up, age = body_imu()
+        ok, now_route, msg = getup_module().classify(up, g)
+        if not ok or now_route != route:
+            why = f"did not start: Ted moved ({msg})"
+            return
+        G.start(route, last[0])
+        limit = min(GETUP_MAX, G.duration + GETUP_SPARE)
+        info["limit_s"] = round(limit, 2)
+        run["note"] = f"get-up from {msg}"
+        t0 = nxt = time.perf_counter()
+        k = miss = upk = 0
+        while run["on"]:
+            if time.perf_counter() - t0 > limit:
+                why = f"time is up ({limit:.0f} s) and he is not up"
+                break
+            g, up, age = body_imu()
+            if age > 0.25:
+                why = "the balance sensor went quiet"
+                break
+            with lock:
+                if not run["on"]:
+                    break
+                rs = read_pos_speed()               # with WALK_MONITOR: heat or a motor fault raises MotorTrouble
+                if rs is None:
+                    miss += 1
+                    if miss > 5:
+                        why = (label(run["lost"]) if run.get("lost") else "a motor") + " stopped answering"
+                        break
+                else:
+                    miss = 0
+                    loads, volts, sync_ = [], [], run.get("sync")
+                    for n, i in enumerate(IDS):          # registers 56-65 of this read: load 60-61, voltage 62
+                        d = (sync_.data_dict.get(bus(i)) or []) if sync_ is not None else []
+                        pct = ((d[4] | d[5] << 8) & 0x3FF) / 10 if len(d) == MONITOR_LEN else 0.0
+                        loads.append(pct)
+                        if len(d) == MONITOR_LEN and d[6]:
+                            volts.append(d[6] / 10)
+                        hot[n] = hot[n] + 1 if pct >= GETUP_LOAD_PCT else 0
+                    over = [IDS[n] for n in range(10) if hot[n] >= GETUP_LOAD_LEN]
+                    if over:
+                        why = f"{label(over[0])} pushed at {GETUP_LOAD_PCT:.0f} % load or more for {GETUP_LOAD_LEN / 50:.1f} s"
+                        break
+                    low = low + 1 if volts and min(volts) < MIN_VOLT else 0
+                    if low >= 25:
+                        why = f"the battery is low ({min(volts):.1f} V)"
+                        break
+                    tgt = G.step(np.array(up), np.array(g), np.array(rs[0]), np.array(rs[1]))
+                    send_targets(tgt)
+                    log.append([time.perf_counter() - t0, *g, *up, *rs[0], *rs[1], *tgt, *loads, G.phase])
+            upk = upk + 1 if up[2] > math.cos(math.radians(15)) else 0
+            if upk >= GETUP_UP_LEN:
+                why, stood, loose = f"he is up ({time.perf_counter() - t0:.1f} s)", True, False
+                break
+            k += 1
+            nxt += 0.02
+            d = nxt - time.perf_counter()
+            if d > 0:
+                time.sleep(d)
+            else:
+                nxt = time.perf_counter()
+            if k % 25 == 0:
+                run["hz"] = k / (time.perf_counter() - t0)
+    except MotorTrouble as e:
+        why = str(e)
+    except Exception as e:
+        why = f"error: {e!r}"
+    finally:
+        if refused:
+            pass                                    # nothing was written
+        elif loose or run["limp"]:
+            left = relax_all()
+            if left:
+                why += "; SWITCH THE POWER OFF, no answer from " + ", ".join(map(label, left))
+        run["on"], run["note"] = False, "Last get-up: " + why + ("" if stood or refused else " (motors loose)")
+        info.update(why=why, steps=len(log), stood=stood)
+        try:
+            d = CAL.parent / "runs"
+            d.mkdir(exist_ok=True)
+            stem = f"getup-{time.strftime('%Y%m%d-%H%M%S')}"
+            if log:
+                np.save(d / f"{stem}.npy", np.array(log, np.float32))
+            (d / f"{stem}.txt").write_text(f"get-up {route}; torque {POLICY_TORQUE}; {why}\ndetails {json.dumps(info)}\n"
+                                           "columns: t, gyro 3, up 3, q 10, qd 10, target 10, load % 10, phase\n")
+        except OSError as e:
+            print("Could not save the get-up log:", e)
+        if stood and not run["limp"]:               # up: posing speed again, then the walking crouch, as after a walk
+            set_motion([i for i in IDS if i in goal], POLICY_TORQUE, ACC, SPEED, lambda: run["limp"])
+            ramp({1: 0, 2: 0, 3: -31.5, 4: 63, 5: -31.5, 6: 0, 7: 0, 8: -31.5, 9: 63, 10: -31.5}, 1.0, lambda: not run["limp"])
+
+
 PAGE = (Path(__file__).parent / "calib_page.html").read_text()
 
 
@@ -1362,6 +1530,8 @@ class H(BaseHTTPRequestHandler):
             return self.send(state())
         if self.path == "/live":
             return self.send(live())
+        if self.path == "/getup_check":            # read-only: what the get-up would do from this pose
+            return self.send(getup_check())
         if self.path == "/policies":               # only the styles that start_policy accepts
             return self.send([p for p in policies() if not p.get("marches_at_zero")])
         if self.path in ("/twin", "/twin/"):
@@ -1430,6 +1600,8 @@ class H(BaseHTTPRequestHandler):
                 claim()
             if cmd == "policy":
                 return self.start_policy(req)
+            if cmd == "getup":
+                return self.start_getup(req)
             if cmd == "test":
                 threading.Thread(target=test, args=(i, me), daemon=True).start()
             elif cmd == "pose":
@@ -1477,6 +1649,31 @@ class H(BaseHTTPRequestHandler):
             else:
                 res = {"error": f"unknown {cmd}"}
         return res
+
+    def start_getup(self, req):
+        """Called with the lock held. Only the page's Get up button sends this, with the route it was shown."""
+        if not load_cal().get("offsets_stored"):
+            return {"error": "Store offsets first."}
+        if mount_yaw is None and not MOCK:
+            return {"error": "Set up the balance sensor first."}
+        if not WALK_MONITOR:
+            return {"error": "The get-up needs the motor monitor (TED_WALK_MONITOR=1)."}
+        if time.monotonic() - getup_last["end"] < GETUP_REST:
+            return {"error": f"Let the motors rest: wait {GETUP_REST - (time.monotonic() - getup_last['end']):.0f} s more."}
+        c = getup_check()
+        if not c["ok"]:
+            return {"error": c["message"]}
+        if req.get("route") != c["route"]:
+            return {"error": "Ted moved since the check. Press Get up again."}
+        claim()
+        steer_close()
+        run.update(on=True, busy=True, limp=False, policy="getup", cmd=STAND, note="get-up: starting", hz=0.0)
+        try:
+            threading.Thread(target=getup_thread, args=(c["route"],), daemon=True).start()
+        except RuntimeError as e:
+            run.update(on=False, busy=False, note=f"could not start: {e}")
+            return {"error": run["note"]}
+        return {"ok": True, "route": c["route"]}
 
     def start_policy(self, req):
         """Called with the lock held, so no other request can get between the checks and the claim."""

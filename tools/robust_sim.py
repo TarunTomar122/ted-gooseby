@@ -71,7 +71,7 @@ def ted(r, s=1.0):
 
 
 def walk(path, cmds, zero=None, imu=(0, 0), fric=.7, fric_lr=1., slope=(0, 0), force=1.9, jf=1., kp=1., loss=1., delay=1, acc=39., vmax=5.2,
-         slow=None, com=(0, 0, 0), mass=1., bias=0., backlash=1., kicks=(), seed=0, film=None, heading=None, sym=None, noise=1., tap=None, ground=None):
+         slow=None, com=(0, 0, 0), mass=1., bias=0., backlash=1., kicks=(), seed=0, film=None, heading=None, sym=None, noise=1., tap=None, ground=None, flex=None, sat=None):      # sat: a list that gets, per control step, the share of time each hip roll motor is at its limit
     m = model(ground); m.opt.timestep = .002; d = mujoco.MjData(m)
     P = path if isinstance(path, Policy) else Policy(path)
     if sym is not None: P.sym = sym
@@ -82,6 +82,9 @@ def walk(path, cmds, zero=None, imu=(0, 0), fric=.7, fric_lr=1., slope=(0, 0), f
     P.reset()
     jid = [m.joint(n).id for n in J]; qa, va = m.jnt_qposadr[jid], m.jnt_dofadr[jid]; bj = [m.joint(n + "_backlash").id for n in J]
     bl = m.jnt_qposadr[bj]; m.jnt_range[bj] *= backlash
+    seen = np.ones(10)
+    if flex:                                 # {joint number: (N·m/rad, N·m·s/rad)}: plastic that bends after the motor, where the joint sensor can't see it
+        for j, (ks, cs) in flex.items(): m.jnt_range[bj[j]] = [-.15, .15]; m.jnt_stiffness[bj[j]], m.dof_damping[m.jnt_dofadr[bj[j]]], m.dof_armature[m.jnt_dofadr[bj[j]]], seen[j] = ks, cs, .0005, 0
     feet = [m.geom(n).id for n in ("l_foot_col", "r_foot_col")]; tor = m.body("torso").id
     m.actuator_gainprm[:, 0] *= kp * jf; m.actuator_biasprm[:, 1] *= kp * jf
     f = np.broadcast_to(force * np.asarray(jf), 10); m.actuator_forcerange[:] = np.c_[-f, f]
@@ -102,7 +105,7 @@ def walk(path, cmds, zero=None, imu=(0, 0), fric=.7, fric_lr=1., slope=(0, 0), f
     Q, U, Y, T, F = [], [], [], [], []
     for k, c in enumerate(cmds):
         R = d.site("imu").xmat.reshape(3, 3); u = S @ R.T @ (-m.opt.gravity / np.linalg.norm(m.opt.gravity)) + noise * r.normal(0, .004, 3); g = S @ d.sensordata[g0:g0 + 3] + noise * r.normal(0, .03, 3)
-        q = d.qpos[qa] + d.qpos[bl] + z
+        q = d.qpos[qa] + seen * d.qpos[bl] + z
         Q.append(q.copy()); U.append(u); Y.append(np.arctan2(R[1, 0], R[0, 0])); T.append(d.qpos[:2].copy())
         F.append([(d.geom_xpos[f] + C @ d.geom_xmat[f].reshape(3, 3).T)[:, 2].min() * 1000 for f in feet])
         if film is not None: film.append(d.qpos.copy())
@@ -110,8 +113,11 @@ def walk(path, cmds, zero=None, imu=(0, 0), fric=.7, fric_lr=1., slope=(0, 0), f
         d.xfrc_applied[tor, :2] = 0
         for at, th, n, dur in kicks:
             if at <= k * .02 < at + dur: d.xfrc_applied[tor, :2] = n * np.array([np.cos(th), np.sin(th)])
+        hot = np.zeros(2)
         for _ in range(10):
             e = goal - sp; v = np.clip(np.sign(e) * np.minimum(np.sqrt(2 * A * np.abs(e)), np.abs(e) / .002), -V, V)
             sv = np.clip(v, sv - A * .002, sv + A * .002); sp = sp + sv * .002; d.ctrl[:] = sp; mujoco.mj_step(m, d)
+            if sat is not None: hot += np.abs(d.actuator_force[[1, 6]]) > .97 * f[[1, 6]]
+        if sat is not None: sat.append(hot / 10)
         if d.xmat[tor][8] < .75 or not np.isfinite(d.qpos).all(): break
     return np.array(Q), np.array(U), np.unwrap(Y), np.array(T), np.array(F)

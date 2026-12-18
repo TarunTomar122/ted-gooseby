@@ -1,0 +1,8 @@
+{
+ "title": "D1 · Duck History (experimental)",
+ "note": "Forward only: hold FORWARD, other keys do nothing. May veer or fall (simulation only, 18 Dec). Support Ted and use a short press.",
+ "order": -2.99,
+ "vx": 0.1,
+ "back": 0,
+ "wz": 0
+}

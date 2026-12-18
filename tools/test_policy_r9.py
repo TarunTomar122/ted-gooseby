@@ -12,7 +12,7 @@ UP, Z, FWD, STAND = np.array([0, 0, -1.]), np.zeros(3), np.array([.08, 0, 0]), n
 class Seen(Policy):
     """Remembers the command the network was really given."""
     def net(self, x):
-        self.cmd = x[6:9].copy(); return super().net(x)
+        self.cmd = np.atleast_2d(x)[0][6:9].copy(); return super().net(x)
 
 
 class T(unittest.TestCase):

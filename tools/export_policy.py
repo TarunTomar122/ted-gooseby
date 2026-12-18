@@ -31,6 +31,10 @@ if full.get("symmetric"):
     out["sym"] = 1
 if cfg.get("hist"):
     out["hist"], out["hist_every"] = cfg["hist"], cfg["hist_every"]
+if cfg.get("feed"):
+    g = np.load(ROOT / "sim" / Path(cfg["gait_table"]).name)
+    out["feed"], out["feed_targets"], out["feed_vx"], out["feed_wz"] = cfg["feed"], g["targets"][:, 0], g["label_vel"][:, 0, 0, 0], g["label_vel"][0, 0, :, 2]
+    if "gains" in g.files: out["feed_gains"] = g["gains"][:, 0]
 if len(sys.argv) > 4:                      # heading hold: gain (1/s), see policy.Heading
     out["heading"] = float(sys.argv[4])
     out["tap"] = 0.9                       # a short key press is walked out to two steps

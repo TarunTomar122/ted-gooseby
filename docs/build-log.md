@@ -125,3 +125,43 @@ The first result of the night was a mistake in the twin. On a slippery floor eve
 Then came 41 training runs in seven waves, 8 of them stopped early. What helped, in order of effect: the corrected solver, paying more for going where he is told (otherwise he learns that hardly moving is safest), a memory of the last half second, and a brain that treats left and right the same. He also holds his heading with the gyro now, and a short key press is walked out to two whole steps.
 
 **Lesson:** when every policy fails the same test, suspect the test.
+
+## 16 Dec: he lifts his feet going back, and shuffles going forward
+
+On the real floor every walk did the same thing: good, lifted steps going backward and a flat-footed shuffle going forward. The twin did not show this, so the twin was wrong somewhere. We fitted it to the recordings of real presses and found two explanations that both fit: a slippery floor (grip about 0.31), or hips whose plastic bends plus hip zeros that were a few degrees off. The longer fits leaned towards the slippery floor.
+
+**Lesson:** pooled scores hide things. Score forward, back, stopping, turning and falls separately, and on more than one fitted twin.
+
+## 17 Dec: the twin learns Ted's real motors, and a walk he loves
+
+The twin's motors were too eager. The real servos answer about 36 ms late and accelerate at about 41 rad/s², and the old model had neither. With that fixed, the twin finally ranked the walks the way the real robot did: our good backward walk above the bad forward one. Forward walking got its own controller, and **N19 Forward** was the first forward walk Tarun loved on the real Ted.
+
+The same day brought **voice control** on the page (the speech recogniser runs in the browser, nothing leaves the laptop) and a set of **trick motions**: searched movements fed straight to the motors with a small trained correction on top. Most tricks looked worse on the real robot than in the twin, because they swayed less but took tiny steps.
+
+Ted also drifted sideways on every walk. Two things were behind it: his body leaned right because a few joint readings were off by 2 to 3 degrees, and his right foot grips less than his left. His balance sensor cannot see sideways sliding at all.
+
+**Lesson:** never fix drift with a left/right trim. A good walk has to stay straight by itself.
+
+## 18 Dec: hips re-zeroed, bigger steps, and D1
+
+The hip roll zeros were reset on Ted's balanced crouch, with his feet flat under his own weight. His lean went from about 3 degrees to almost 0.
+
+We tried to make the steps bigger. Simply rewarding a bigger swing barely changed anything. Scaling up the network's output and then retraining it with shoves worked in the twin (N25, then N26), but on the real robot the extra size came out as sway, not stride.
+
+The walk that won is **D1 · Duck History**. It copied the Duck Walk trick, which lifts its feet well, and then trained further to be faster and steadier. It has no step clock: it remembers the last 0.64 seconds instead. Tarun tried it and loved how it walks. It still turns slowly to one side on long walks, which is the next thing to fix. Turning it with the reward alone has not worked yet, and the next try is to straighten the Duck motion it copies first.
+
+**Lesson:** when the student copies a teacher, it copies the teacher's faults too. Check the teacher first.
+
+## 18 Dec: Ted gets up by himself
+
+A scripted get-up with a small trained correction on top (each motor may move only a little away from the script) stood Ted up from face down **3 times out of 3** on the real robot, in about 3.5 seconds each. One page button runs it.
+
+From his back it failed at first, and the twin explained why only after a fit: the real Ted sits right on a tipping edge, so he can just rock up from his back into a sitting V, while the twin, with its torso slightly too heavy for its legs, could not. Training on both sides of that edge gave a move that rocks up, tips onto a side and then uses the side get-up. In the twin it stands up 100 times out of 100 from a flat back, and 92 out of 100 with motors at 75 % strength. It has not been tried on the real robot yet.
+
+**Lesson:** if the twin cannot do something the real robot just did, fit the twin to that recording before training anything.
+
+## 18 Dec: a cleaner page, and a look at Ted V2
+
+A redesigned control page is ready to install: one quiet bar with the status and the walk picker, a round direction pad, one row of buttons (Balance, Get up, Stop, Relax), and a setup panel with the joint sliders on their own screen. The get-up starts without a confirmation popup.
+
+We also started on new legs. Microduck walks much better than Ted, so we measured its leg layout from its published model. Its feet are 85 mm apart and Ted's are 156 mm. Its hip carries the leg motor 21 mm out from the hip's centre, where Ted's carries it 50 mm. Its feet sit 16 mm inward of the ankle and are about half as long as its hips are high. One surprise: its soles are almost flat, with only about 2 mm of rounding at the edges. Ted V2 keeps the same ten motors and copies those proportions. It is being designed now.
