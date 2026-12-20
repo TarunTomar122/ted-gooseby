@@ -1,0 +1,8 @@
+{
+ "title": "Calm 3 \u00b7 default walk (19 Dec, your pick)",
+ "note": "Your default walk since 19 Dec. Slow 1.2x made smoother (14% less jerky on the real Ted), leans a little less forward, and never skips a step. Works well on the real floor.",
+ "order": -10,
+ "vx": 0.1,
+ "back": -0.06,
+ "wz": 0.6
+}

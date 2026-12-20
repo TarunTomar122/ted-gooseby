@@ -165,3 +165,22 @@ From his back it failed at first, and the twin explained why only after a fit: t
 A redesigned control page is ready to install: one quiet bar with the status and the walk picker, a round direction pad, one row of buttons (Balance, Get up, Stop, Relax), and a setup panel with the joint sliders on their own screen. The get-up starts without a confirmation popup.
 
 We also started on new legs. Microduck walks much better than Ted, so we measured its leg layout from its published model. Its feet are 85 mm apart and Ted's are 156 mm. Its hip carries the leg motor 21 mm out from the hip's centre, where Ted's carries it 50 mm. Its feet sit 16 mm inward of the ankle and are about half as long as its hips are high. One surprise: its soles are almost flat, with only about 2 mm of rounding at the edges. Ted V2 keeps the same ten motors and copies those proportions. It is being designed now.
+
+## 19 Dec: Calm 3 becomes the default walk
+
+The slow walk Tarun liked fell backwards in its first stricter version. The next one stood fine but sometimes stepped twice with the same foot. It looked like a wasted step, and in the twin the right foot's swing was the one that went missing. We fine-tuned again with a cost for any step where a foot barely leaves the floor. That gave **Calm 3**: no missed steps in the twin, a clean left-right-left-right on the real floor, and less jerky motor commands. Tarun's verdict was "its good i dont hate it". It is now the default.
+
+We also checked what "smoother" really meant. Calm 3 cut the jerk in the *commands* by 14 %, but the motors' *measured* jerk dropped only 5 %, and the body shook just as much. The servos already smooth out jitter in the commands. A filter that cut command jerk in back and turns by 43 % ("Calm 3b") left the measured motion almost unchanged.
+
+**Lesson:** judge smoothness on what the robot actually did (joint readings, gyro), never on what it was told to do.
+
+## 19-20 Dec: emotes, on voice
+
+Ted learned four emotes: **Bow, Happy Bounce, Curious Look, and Sad then Hopeful**. They are hand-animated torso paths. Whole-body inverse kinematics turns each path into joint angles, with both soles flat and the centre of mass kept inside the feet. Small balance reflexes run on top. Each emote was checked on 12 fitted twins of Ted, with random motor zeros, sensor tilt, motor lag and strength, floor grip and pushes. The first bounce was too small to notice (4 mm), so it now dips 16 mm with a ±5° wobble.
+
+Three findings surprised us. Standing still, Ted survives only 69 % of pushes, because his weight sits close to his heels; leaning into a slightly forward "ready" stance for the emotes raised that to 95-96 %. A balance reflex on the ankle *pitch* made pushes worse, because the servos react about 36 ms late, so it is off. And the slow sliding of his feet during the bounce is not caused by the dance: the same twin with rigid hips and ankles stops sliding. Two tap-dance ideas failed for a hardware reason, because without a sideways ankle joint he cannot take the weight off one flat foot.
+
+Then voice: say "bow", "be sad", "do a happy dance" or "look curious" and he switches into it. Say "walk" or a direction and he goes back to walking. Voice only switches while he is already balancing, so it can never start him up from lying down.
+
+**Lesson:** a robot that stands still is not automatically a robot that stands well. Measure it like any other motion.
+

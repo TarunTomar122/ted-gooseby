@@ -44,6 +44,16 @@ class NeuralForward(Policy):
             self.actor = group("actor_")
             self.brake = group("exit_")
         p = self.p
+        # Optional deploy-time filter on the base net's targets (back, turn, stand), key base_filter = (kind, alpha):
+        # kind 1 = first-order low-pass y += alpha * (x - y), kind 2 = 2-tap FIR y = alpha * x + (1 - alpha) * x_prev
+        # (alpha .5 = moving average). Missing key or kind 0 = off (19 Dec).
+        fl = p.pop("filter", None)
+        self.filt = None
+        if fl is not None:
+            kind, alpha = (int(fl[0]), float(fl[1])) if np.size(fl) > 1 else (int(np.ravel(fl)[0]), .5)
+            if kind == 0: pass
+            elif kind in (1, 2) and 0. < alpha <= 1.: self.filt = (kind, alpha)
+            else: raise ValueError("Invalid base_filter")
         if any(k in p for k in ("steps", "feed", "clock", "steps_gains", "steps_head")):
             raise ValueError("Incompatible base controller")
         shapes = dict(w0=(69,64), b0=(64,), w1=(64,64), b1=(64,), w2=(64,10), b2=(10,), direct=(31,10))
@@ -59,10 +69,24 @@ class NeuralForward(Policy):
         self.default, self.dt = p["default"], float(p["dt"])
         self.reset()
 
+    def reset(self, q=None):
+        super().reset(q)
+        self.fx = self.fy = None                       # base_filter state: last raw and last filtered target
+
     def step(self, gyro, gravity, cmd, q, qd):
         # Servo sync reads yield lists. The simulator supplies arrays.
         self.inputs = np.asarray(q), np.asarray(qd)
-        return super().step(gyro, gravity, cmd, q, qd)
+        t = super().step(gyro, gravity, cmd, q, qd)
+        if self.filt is None:
+            return t
+        if self.sw > 0:                                # the forward walk (or its fade-out) drives: no filter, start fresh next time
+            self.fx = self.fy = None
+            return t
+        kind, alpha = self.filt; x = np.asarray(t, np.float32)
+        y = x if self.fy is None else (self.fy + alpha * (x - self.fy) if kind == 1 else alpha * x + (1 - alpha) * self.fx)
+        self.fx, self.fy = x, y
+        self.target = y.astype(np.float32)             # the next step's rate limit and inputs see what was sent
+        return self.target
 
     def big_steps(self, on, wz, gyro, gravity):
         x = sensors(self, on, wz, gyro, gravity, *self.inputs)
@@ -76,6 +100,22 @@ def load_policy(path):
         neural = "actor_w0" in f.files
         swing = "swing_base" in f.files            # opt-in R10 + forward correction style (18 Dec), see forward_swing.py
         duck = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "duck_history_v1"
+        duck_r10 = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "duck_r10_v1"
+        heading = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "duck_heading_v1"
+        dance = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "dance_v1"
+        taps = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "taps_v1"
+    if taps:                                       # Excited Tippy-Taps emote: phase-locked tap cycle + reflexes (+ bounded residual) (19 Dec), see taps.py
+        from taps import Taps
+        return Taps(path)
+    if dance:                                      # hand-animated dance loop + gentle balance reflexes (19 Dec), see dance.py
+        from dance import Dance
+        return Dance(path)
+    if heading:                                    # E4 Heading Duck (19 Dec): kept heading memory + trained turns, see duck_heading.py
+        from duck_heading import DuckHeading
+        return DuckHeading(path)
+    if duck_r10:                                   # D1 forward + R10 Lift for reverse and turns (18 Dec), see duck_r10.py
+        from duck_r10 import DuckR10
+        return DuckR10(path)
     if duck:                                       # D1 Duck History student (18 Dec), see duck_history.py
         from duck_history import DuckHistory
         return DuckHistory(path)

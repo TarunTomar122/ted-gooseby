@@ -1,0 +1,8 @@
+{
+ "title": "Emote: Curious Look",
+ "note": "A one-shot (8.4 s): he leans in, looks slowly to his left with a clear head tilt (about 7 deg), holds, glances quickly right, settles, and comes back to the middle. Feet stay planted; the arrow keys do nothing. He leans into a slightly lower, forward 'ready' stance while he acts and stays in it after the emote until you press Stop (it takes a push much better than the plain crouch); Stop then lowers him back to the crouch in 1 s. Both soles are kept flat by evening out the ankle loads. Hand-animated, checked in the twin only (19-20 Dec). Stand close the first time.",
+ "order": -7.9,
+ "vx": 0,
+ "back": 0,
+ "wz": 0
+}

@@ -2,124 +2,313 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ted Live</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ted</title>
+<link rel="icon" href="data:,">
 <style>
-:root{--bg:#f2f1ed;--panel:rgba(255,255,255,.9);--ink:#1d1d1f;--muted:#6e6d68;--line:#e2e0d9;--accent:#2f6fd6;--held:#1f9d55;--red:#d6332c;--track:#e6e4dd;--left:#2f6fd6;--right:#c8691c;--go:#12a150}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#171716;--panel:rgba(32,32,30,.9);--ink:#f1f0ea;--muted:#a3a29a;--line:#363530;--track:#3a3934}}
-:root[data-theme="dark"]{--bg:#171716;--panel:rgba(32,32,30,.9);--ink:#f1f0ea;--muted:#a3a29a;--line:#363530;--track:#3a3934}
+/* Ted's live page, v4 (18 Dec 2026): one accent, almost no words. The joint sliders have their own view inside the setup sheet (body.joints). */
+:root{
+  --bg:#f5f5f7; --ink:#1d1d1f; --ink2:rgba(60,60,67,.62); --ink3:rgba(60,60,67,.36); --hair:rgba(60,60,67,.12);
+  --glass:rgba(255,255,255,.72); --fill:rgba(120,120,128,.12); --fill-hi:rgba(120,120,128,.2);
+  --accent:#007aff; --tint:rgba(0,122,255,.12); --red:#ff3b30; --go:var(--accent);
+  --left:#3d7fe6; --right:#e08a3c;
+  --shadow:0 0 0 .5px rgba(0,0,0,.06),0 8px 28px rgba(0,0,0,.08);
+  --blur:saturate(180%) blur(30px);
+  --edge:24px;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",Helvetica,Arial,sans-serif;
+  color-scheme:light;
+}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;overflow:hidden}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.35 var(--font);overflow:hidden;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
 #c{position:fixed;inset:0;display:block}
-.top{position:fixed;left:326px;right:326px;top:16px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap}
-.brand{background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.brand h1{font-size:16px;margin:0}
-.status{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:12px;margin-top:2px}
-.dot{width:8px;height:8px;border-radius:50%;background:#aaa}
-.dot.live{background:var(--held);box-shadow:0 0 0 3px color-mix(in srgb,var(--held) 25%,transparent)}
-.dot.mock{background:#d4a017}
+[hidden]{display:none!important}
+h1,h2,h3,p{margin:0}
+svg{display:block;flex:none}
+.glass{background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow)}
+
+/* ---------- controls ---------- */
+button,select{font:inherit;color:var(--ink);letter-spacing:inherit}
+button{height:44px;padding:0 20px;border:0;border-radius:999px;background:transparent;font-weight:500;cursor:pointer;-webkit-tap-highlight-color:transparent;
+  display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;transition:background-color .2s,color .2s,opacity .2s,transform .12s}
+button:hover{background:var(--fill)}
+button:active{transform:scale(.96)}
+button:disabled{opacity:.3;cursor:default;transform:none;background:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid rgba(0,122,255,.4);outline-offset:2px}
+button:focus:not(:focus-visible){outline:none}
+.round{width:40px;height:40px;padding:0;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow)}
+.round:hover{background:#fff}
+select{appearance:none;-webkit-appearance:none;border:0;background:transparent;font-weight:500;cursor:pointer;padding:0 22px 0 0;height:40px;min-width:0;max-width:100%;text-overflow:ellipsis;field-sizing:content;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14'%3E%3Cpath d='M2 5.2l3-3 3 3M2 8.8l3 3 3-3' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 2px center}
+select:disabled{cursor:default;background-image:none;padding-right:0;opacity:1;color:var(--ink)}
+
+/* ---------- top: name and state, walk, voice and setup ---------- */
+.bar{position:fixed;top:20px;left:var(--edge);right:var(--edge);display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px;z-index:5;pointer-events:none}
+.bar>*{pointer-events:auto}
+.brand{min-width:0;justify-self:start;display:flex;align-items:baseline;gap:12px}
+.brand h1{font-size:22px;font-weight:700;letter-spacing:-.022em;line-height:40px}
+.status{display:flex;align-items:center;gap:7px;min-width:0;color:var(--ink2);font-size:13px}
+#st{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums;max-width:30vw}
+.dot{flex:none;width:7px;height:7px;border-radius:50%;background:#c7c7cc;transition:background-color .3s}
+.dot.live{background:#34c759}
 .dot.off{background:var(--red)}
-button{font:inherit;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;padding:8px 12px;cursor:pointer;backdrop-filter:blur(10px)}
-button:hover{border-color:var(--muted)}
-.relax{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
-.panel{position:fixed;top:16px;width:294px;max-height:calc(100% - 32px);background:var(--panel);backdrop-filter:blur(10px);border:1px solid var(--line);border-top:4px solid var(--side);border-radius:14px;padding:10px 14px;overflow-y:auto}
-#PL{--side:var(--left)} #PR{--side:var(--right)}
-.panel.atleft{left:16px} .panel.atright{right:16px}
-.panel h2 small{display:block;font-weight:400;font-size:12px;color:var(--muted);text-transform:none;letter-spacing:0}
-.foot{position:fixed;left:326px;right:326px;bottom:14px;text-align:center}
-.foot .opts{justify-content:center}
-.panel h2{font-size:17px;color:var(--side);margin:0 0 4px}
-.panel h2:first-child{margin-top:0}
-.j{padding:7px 0 9px;border-bottom:1px solid var(--line)}
-.j:last-child{border-bottom:0}
-.jh{display:flex;align-items:baseline;gap:8px}
-.jn{flex:1;font-weight:600}
-.jv{font-variant-numeric:tabular-nums;font-weight:700;font-size:16px;min-width:64px;text-align:right}
-.tq{font-size:11px;font-weight:700;border-radius:999px;padding:2px 8px;cursor:pointer;border:0;background:var(--track);color:var(--muted)}
-.tq.on{background:color-mix(in srgb,var(--held) 18%,transparent);color:var(--held)}
-input[type=range]{width:100%;margin:6px 0 0;accent-color:var(--side)}
-.jf{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}
-.hint{font-size:12px;color:var(--muted);margin-top:12px}
-.opts{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px}
-.opts label{display:flex;gap:6px;align-items:center;cursor:pointer}
-#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:13px;opacity:0;transition:opacity .25s;pointer-events:none}
-.mbtn{display:none}
-.fine{display:none;border:1px solid var(--line);background:var(--panel);border-radius:7px;width:26px;height:24px;padding:0;font-weight:700}
-body.match .fine,body.match .mbtn{display:inline-block}
-body.match #find,body.match .tq,body.match [data-pose],body.match .opts label:first-child,body.match .livehint{display:none}
+.picker{display:flex;align-items:center;height:40px;padding:0 14px 0 18px;border-radius:999px;max-width:320px}
+.picker label{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.baracts{display:flex;gap:8px;justify-self:end}
+#voice.on{background:var(--accent);color:#fff}
+#setupbtn[aria-expanded=true]{background:#fff;color:var(--accent)}
+
+/* ---------- a message that stays (steering lost, voice), bottom centre; empty most of the time ---------- */
+#leanpill{position:fixed;top:72px;left:50%;transform:translateX(-50%);padding:5px 12px;border-radius:999px;font-size:12px;color:var(--ink2);z-index:4;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#leanpill[hidden]{display:none}
+.strip{position:fixed;bottom:34px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 2*var(--edge));display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:4}
+.strip>div{font-size:13px;font-weight:500;color:var(--ink2);padding:9px 16px;border-radius:18px;text-align:center;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow)}
+.strip>div:empty,#snote{display:none}
+body.sim .strip{bottom:150px}
+
+/* ---------- bottom-left: direction pad ---------- */
+.dpad{position:fixed;left:var(--edge);bottom:var(--edge);width:148px;height:148px;border-radius:50%;padding:6px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);place-items:center;z-index:5}
+.dpad .hold{width:42px;height:42px;padding:0;color:var(--ink)}
+.dpad .hold:has(.arrow.on),.dpad .hold.now{background:var(--accent);color:#fff}
+.dpad .mid{display:none}
+#pwalk{grid-area:1/2} #pleft{grid-area:2/1} #pright{grid-area:2/3} #pback{grid-area:3/2}
+.hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hold.off{opacity:.28}
+.hold.off:hover{background:transparent}
+.arrow{display:flex}
+
+/* ---------- bottom-right: actions ---------- */
+.acts{position:fixed;right:var(--edge);bottom:var(--edge);padding:6px;display:flex;gap:2px;border-radius:999px;z-index:5}
+#pstand{background:var(--tint);color:var(--accent);font-weight:600;margin-right:4px}
+#pstand:hover{background:rgba(0,122,255,.18)}
+#pstand.now{background:var(--accent);color:#fff}
+#relax{background:var(--red);color:#fff;font-weight:600;margin-left:4px}
+#relax:hover{background:#f0352b}
+body.run #pgetup{opacity:.3;pointer-events:none}
+
+/* ---------- simulation bar ---------- */
+.simslot{position:fixed;left:50%;bottom:var(--edge);transform:translateX(-50%);width:max-content;max-width:calc(100% - 960px);z-index:5}
+.simslot:empty{display:none}
+#simbar{font-size:13px;padding:6px 6px 6px 18px;display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:center;align-items:center;border-radius:28px;background:var(--glass);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);box-shadow:var(--shadow)}
+#simbar b{font-weight:600;margin-right:8px}
+#simbar button{height:32px;font-size:13px;padding:0 14px;background:var(--fill)}
+#simbar select{height:32px;font-size:13px;background-color:var(--fill);border-radius:999px;padding:0 28px 0 14px;background-position:right 12px center}
+#simmsg{flex-basis:100%;text-align:center;font-variant-numeric:tabular-nums;color:var(--ink2);padding:0 12px 6px 0}
+#simmsg:empty{display:none}
+body.run #simreset{display:none}
+
+/* ---------- setup sheet ---------- */
+.drawer{position:fixed;top:76px;right:var(--edge);max-height:calc(100% - 76px - var(--acth,56px) - var(--edge) - 16px);width:340px;overflow-y:auto;padding:14px 16px 16px;display:none;z-index:6;border-radius:26px;background:rgba(246,246,248,.84);scrollbar-width:none}
+.drawer::-webkit-scrollbar{display:none}
+body.setup .drawer,body.match .drawer{display:block}
+.dhead{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:32px}
+.dhead h2{grid-column:1;grid-row:1;justify-self:start;padding-left:6px;font-size:17px;font-weight:600;letter-spacing:-.02em}
+.drawer #setupclose{grid-column:3;grid-row:1;justify-self:end;width:28px;height:28px;padding:0;background:var(--fill);color:var(--ink2)}
+.drawer #setupclose:hover{background:var(--fill-hi)}
+/* the Joints view: pushed in over the setup list, with a back button */
+.drawer #jback{display:none;grid-column:1;grid-row:1;justify-self:start;height:28px;padding:0 8px 0 2px;gap:3px;color:var(--accent);font-weight:400}
+.t-joints,.t-match,.b-done,.jview{display:none}
+body.joints #jback{display:inline-flex}
+body.joints .dhead h2{grid-column:2;justify-self:center;padding:0}
+body.joints .t-setup,body.joints .sview{display:none}
+body.joints .t-joints,body.joints .jview{display:block}
+body.match .t-joints,body.match #jback svg,body.match .b-back{display:none}
+body.match .t-match,body.match .b-done{display:block}
+body.match #jback{font-weight:600;padding:0 8px}
+body.match #setupclose{visibility:hidden}
+.sview,.jview{animation:push .28s cubic-bezier(.2,.8,.2,1)}
+.sview{--from:-14px} .jview{--from:14px}
+@keyframes push{from{opacity:0;transform:translateX(var(--from))}}
+@media (prefers-reduced-motion:reduce){.sview,.jview{animation:none}}
+.seg{display:grid;grid-template-columns:1fr 1fr;padding:2px;margin-top:14px;border-radius:9px;background:rgba(120,120,128,.14)}
+.drawer .seg button{height:28px;padding:0;border-radius:7px;font-size:13px;gap:7px;background:transparent}
+.drawer .seg button[aria-pressed=true]{background:#fff;font-weight:600;box-shadow:0 0 0 .5px rgba(0,0,0,.04),0 2px 6px rgba(0,0,0,.1)}
+.seg button::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--left)}
+#segR::before{background:var(--right)}
+.drawer .matchacts{display:none;margin-top:12px}
+body.match .drawer .matchacts{display:flex}
+.joints{margin-top:18px}
+.drawer h3{font-size:13px;font-weight:400;color:var(--ink2);margin:18px 0 6px 6px}
+/* grouped lists, as in System Settings */
+.btns,.opts,.panel{background:#fff;border-radius:12px;box-shadow:0 0 0 .5px rgba(0,0,0,.04)}
+.btns{display:flex;flex-direction:column;overflow:hidden}
+.btns button{height:40px;width:100%;padding:0 14px;border-radius:0;justify-content:space-between;font-weight:400;color:var(--ink);position:relative}
+.btns button:hover{background:rgba(120,120,128,.08)}
+.btns button:active{transform:none;background:var(--fill)}
+.btns button+button::before,.opts label+label::before{content:"";position:absolute;top:-1px;left:14px;right:0;height:1px;background:var(--hair)}
+.opts{overflow:hidden}
+.btns button:focus-visible{outline-offset:-3px}
+#find::after,#imu::after,#match::after,#jopen::after{content:"";width:7px;height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='12' viewBox='0 0 7 12'%3E%3Cpath d='M1 1l5 5-5 5' fill='none' stroke='%23c4c4c7' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat center}
+.posegrp .btns{flex-direction:row}
+.posegrp .btns button{justify-content:center;color:var(--accent)}
+.posegrp .btns button+button::before{top:10px;bottom:10px;left:0;right:auto;width:1px;height:auto}
+.runnote{display:none;font-size:13px;color:var(--ink2);margin:14px 6px 0}
+body.run .runnote{display:block}
+body.run .tools{display:none}
+.opts{display:flex;flex-direction:column}
+.opts label{display:flex;align-items:center;justify-content:space-between;height:40px;padding:0 12px 0 14px;cursor:pointer;position:relative}
+/* switches: the view options and each motor's hold */
+.opts input,.drawer .tq{appearance:none;-webkit-appearance:none;flex:none;width:36px;height:22px;margin:0;padding:0;border:0;border-radius:11px;background:rgba(120,120,128,.24);position:relative;cursor:pointer;transition:background-color .2s;font-size:0;color:transparent}
+.opts input::after,.drawer .tq::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.opts input:checked,.drawer .tq.on{background:var(--accent)}
+.opts input:checked::after,.drawer .tq.on::after{transform:translateX(14px)}
+.drawer .tq:active{transform:none}
+.hint{display:none}
 .matchhint{display:none}
-body.match .matchhint{display:block;color:var(--ink);background:color-mix(in srgb,var(--accent) 12%,transparent);border-radius:10px;padding:10px 12px;margin:0 0 12px;font-size:13px}
-body.match #match{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
-.jc{font-size:12px;color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
-button:disabled{opacity:.45;cursor:default}
-#pstop{display:none} body.run #pstop{display:inline-block;background:var(--ink);color:var(--bg);font-weight:700}
-body.run .top button:not(#relax):not(#pstop):not(#voice):not(#simpush):not(.pol){display:none}
-select{font:inherit;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:8px 10px;max-width:210px}
-.go2{display:none} body.run .go2{display:inline-block} .pol.now{background:var(--go);color:#fff}
-#snote{flex-basis:100%;text-align:center;font-size:12px;color:var(--muted);min-height:17px} body.match #snote,body.wiz #snote,body.wiz select{display:none}
-.pol{border-color:var(--go);color:var(--go);font-weight:700}
-.hold{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none} .hold.off{opacity:.45}
-body.run .panel{pointer-events:none;opacity:.75} body.match .pol,body.match #imu{display:none!important}
-#wiz{display:none;position:fixed;left:326px;right:326px;bottom:20px;margin:auto;max-width:560px;background:var(--panel);backdrop-filter:blur(10px);border:2px solid var(--go);border-radius:16px;padding:16px 20px;text-align:center}
-body.wiz #wiz{display:block} body.wiz .panel,body.wiz .top button,body.wiz .foot{display:none}
-#wleg{font-size:15px;font-weight:700} #wdo{font-size:26px;font-weight:700;line-height:1.2;margin:4px 0}
-#wst{font-size:15px;color:var(--muted);min-height:22px;margin-bottom:10px} #wst.go{color:var(--go);font-weight:700}
-#wiz table{margin:8px auto;border-collapse:collapse;font-size:14px;text-align:left} #wiz td{padding:2px 12px} #wiz .bad{color:var(--red);font-weight:700}
-#keys{flex-basis:100%;display:flex;flex-wrap:wrap;gap:4px 12px;justify-content:center;align-items:center;font-size:13px} body.match #keys,body.wiz #keys{display:none}
-#keys kbd{font:inherit;font-weight:700;border:1px solid var(--muted);border-radius:6px;background:var(--panel);padding:1px 7px;margin-right:3px} #keys.off .arrow{opacity:.45}
-#keys .on kbd{background:var(--go);border-color:var(--go);color:#fff} #kmsg,#vmsg{flex-basis:100%;text-align:center;font-weight:600} #vmsg:empty{display:none}
-#simbar{flex-basis:100%;text-align:center;font-size:13px;background:color-mix(in srgb,var(--accent) 14%,var(--panel));border:1px solid var(--accent);border-radius:12px;padding:8px 12px} #simbar button,#simbar select{padding:5px 9px;max-width:none} #simmsg{margin-top:5px;font-variant-numeric:tabular-nums}
-body.sim #imu,body.sim #match,body.sim #find,body.sim #undo,body.sim .foot .opts{display:none!important}
-#voice.on{background:var(--go);border-color:var(--go);color:#fff;font-weight:700}
-@media (max-width:1050px){.panel{width:230px}.top,.foot,#wiz{left:254px;right:254px}}
-@media (max-width:900px){   /* narrow: controls across the top, legs below them, options across the bottom */
-  .top,.foot,#wiz{left:12px;right:12px} .top{top:10px;gap:6px} .top button{padding:6px 10px} .foot .hint{margin:4px 0 0}
-  .panel{top:calc(var(--toph,200px) + 20px);width:min(230px,calc(50% - 18px));max-height:calc(100% - var(--toph,200px) - var(--footh,60px) - 44px)}
-  .panel.atleft{left:12px} .panel.atright{right:12px}
+body.match .matchhint{display:block;font-size:13px;line-height:1.4;color:var(--ink2);margin:10px 6px 0}
+.matchhint b{color:var(--ink);font-weight:600}
+.btns .primary{color:var(--accent);font-weight:600}
+.mbtn{display:none}
+body.match .mbtn{display:inline-flex}
+body.match .drawer .fine{display:inline-flex}
+body.match #find,body.match .tq,body.match [data-pose],body.match .posegrp,body.match .opts label:first-child,body.match .livehint{display:none}
+body.match .pol,body.match #imu{display:none!important}
+body.match .picker{visibility:hidden}
+
+/* the two legs; the one on the screen's left comes first (placePanels sets atleft/atright) */
+.legs{display:flex;flex-direction:column;margin-top:12px}
+.panel{padding:2px 14px 4px}
+.legs[data-leg=L] #PR,.legs[data-leg=R] #PL{display:none}
+.panel.atleft{order:0} .panel.atright{order:1}
+#PL{--side:var(--left)} #PR{--side:var(--right)}
+.panel h2{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.j{padding:10px 0 12px;border-top:.5px solid var(--hair);transition:opacity .2s}
+.j:first-child{border-top:0}
+.jh{display:flex;align-items:center;gap:8px;height:24px}
+.jn{flex:1}
+.jv{font-variant-numeric:tabular-nums;color:var(--ink2);min-width:58px;text-align:right}
+.drawer .fine{display:none;height:24px;width:28px;padding:0;border-radius:7px;background:var(--fill);font-weight:600}
+.jc{font-size:12px;color:var(--accent);font-weight:500;font-variant-numeric:tabular-nums}
+.jf{display:none}
+input[type=range]{appearance:none;-webkit-appearance:none;display:block;width:100%;height:22px;margin:8px 0 0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:rgba(120,120,128,.2)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-9px;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.2)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:rgba(120,120,128,.2)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border:0;border-radius:50%;background:#fff;box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.2)}
+body.run .panel{pointer-events:none}
+body.run .panel input,body.run .panel .tq{opacity:.45}
+
+/* ---------- simulation and the set-up wizard ---------- */
+body.wiz:not(.run) #pstop{display:none}
+body.sim #imu,body.sim #match,body.sim #find,body.sim #undo,body.sim .foot,body.sim .calgrp{display:none!important}
+body.match .strip,body.wiz .strip{display:none}
+body.match #keys,body.wiz #keys,body.wiz .drawer,body.wiz .picker,body.wiz #simbar,body.wiz #voice,body.wiz #setupbtn,body.wiz #pstand,body.wiz #pgetup{display:none!important}
+#wiz{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:var(--edge);width:min(480px,calc(100% - 520px));padding:22px 24px 18px;text-align:center;border-radius:26px;z-index:6}
+body.wiz #wiz{display:block}
+#wleg{font-size:13px;font-weight:600;color:var(--ink2)} #wdo{font-size:22px;font-weight:700;letter-spacing:-.022em;line-height:1.2;margin:6px 0}
+#wst{color:var(--ink2);min-height:22px;margin-bottom:14px} #wst.go{color:var(--ink);font-weight:500}
+#wiz table{margin:8px auto;border-collapse:collapse;font-size:14px;text-align:left} #wiz td{padding:3px 12px} #wiz .bad{color:var(--red);font-weight:600}
+#wbtn{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#wbtn button{height:36px;background:var(--fill);border-radius:999px!important}
+#wbtn button:hover{background:var(--fill-hi)}
+
+/* ---------- toast ---------- */
+#msg{position:fixed;left:50%;top:76px;transform:translateX(-50%);width:max-content;max-width:min(440px,calc(100% - 32px));background:rgba(255,255,255,.82);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur);color:var(--ink);padding:10px 18px;border-radius:20px;font-size:14px;font-weight:500;box-shadow:var(--shadow);opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;text-align:center}
+
+/* ---------- narrower laptops ---------- */
+@media (max-width:1100px){
+  .simslot,#wiz{width:min(480px,calc(100% - 32px));max-width:none;bottom:196px}
+  .strip{bottom:196px}
+}
+/* ---------- phone ---------- */
+@media (max-width:720px){
+  :root{--edge:12px}
+  .bar{top:10px;grid-template-columns:1fr auto;left:16px;row-gap:8px}
+  .brand{gap:10px}
+  #st{max-width:42vw}
+  .picker{grid-column:1/-1;grid-row:2;justify-self:start;margin-left:-4px;max-width:100%}
+  .dpad{bottom:calc(12px + env(safe-area-inset-bottom));width:132px;height:132px;padding:4px}
+  .dpad .hold{width:40px;height:40px}
+  .acts{bottom:calc(12px + env(safe-area-inset-bottom));width:calc(100% - 168px);display:grid;grid-template-columns:1fr 1fr;gap:4px;border-radius:28px}
+  .acts button{padding:0;min-width:0;margin:0!important}
+  .drawer{top:104px;left:8px;right:8px;max-height:calc(100% - 260px - env(safe-area-inset-bottom));width:auto}
+  .simslot,#wiz{width:calc(100% - 16px);bottom:156px}
+  .strip{bottom:156px}
+  #msg{top:104px}
 }
 </style>
 </head>
 <body>
+<div id="leanpill" class="glass" hidden></div>
 <canvas id="c"></canvas>
-<div class="top">
-  <div class="brand"><h1>Ted live</h1><div class="status"><span class="dot" id="dot"></span><span id="st">connecting…</span></div></div>
-  <button class="relax" id="relax" title="Space">Relax all</button>
-  <select id="style" class="pol" title="Walking style"></select>
-  <button id="pstand" class="pol" title="Start here: Ted is asked to balance, not to walk">Balance</button>
-  <button id="pwalk" class="pol go2 hold" tabindex="-1" title="Hold to walk forward">Hold: forward</button>
-  <button id="pback" class="pol go2 hold" tabindex="-1" title="Hold to walk back">Hold: back</button>
-  <button id="pleft" class="pol go2 hold" tabindex="-1" title="Hold to turn left">Hold: turn left</button>
-  <button id="pright" class="pol go2 hold" tabindex="-1" title="Hold to turn right">Hold: turn right</button>
-  <button id="pstop">Stop</button>
-  <button id="pgetup" title="Experimental, simulation-trained: from face-down or a side only. Stop or Space makes him loose.">Get up (experimental)</button>
-  <button id="voice" title="Say: forward, back, left, right, stop">Voice: off</button>
-  <button data-pose="zero">Straight</button>
-  <button data-pose="crouch">Crouch</button>
-  <button id="find">Find motors</button>
-  <button id="imu">Set up balance sensor</button>
-  <button id="match">Match model to Ted</button>
-  <button id="save" class="mbtn">Save as true pose</button>
-  <button id="reset" class="mbtn">Start over</button>
-  <button id="undo" hidden>Undo last save</button>
-  <div id="snote"></div>
-  <div id="keys" class="off">
-    <span class="arrow" id="kup"><kbd>↑</kbd>Forward</span><span class="arrow" id="kdown"><kbd>↓</kbd>Back</span>
-    <span class="arrow" id="kleft"><kbd>←</kbd>Turn left</span><span class="arrow" id="kright"><kbd>→</kbd>Turn right</span>
-    <span><kbd>Space</kbd>Relax all</span><div id="kmsg"></div><div id="vmsg"></div>
+
+<header class="bar">
+  <div class="brand">
+    <h1>Ted</h1>
+    <div class="status" role="status"><span class="dot" id="dot"></span><span id="st">Connecting</span></div>
   </div>
-</div>
-<div class="panel atright" id="PL"><h2>Left leg <small>Ted's own left</small></h2><div id="L"></div></div>
-<div class="panel atleft" id="PR"><h2>Right leg <small>Ted's own right</small></h2><div id="R"></div></div>
-<div class="foot">
-  <p class="matchhint"><b>Only the model moves now. Ted stays still.</b> Turn each joint until the model looks like the real Ted, then press <b>Save as true pose</b>. Compare each leg with the body, not with the floor.</p>
-  <div class="opts">
-    <label><input type="checkbox" id="ghost" checked> Show target</label>
-    <label><input type="checkbox" id="floor" checked> Stand on floor</label>
+  <div class="picker glass">
+    <label for="style">Walk</label>
+    <select id="style" class="pol" title="Walking style"></select>
   </div>
-  <p class="hint livehint">Drag a slider to move a joint. To walk, press <b>Balance</b> first, then <b>hold</b> an arrow key or a direction button. Let go and Ted is asked to balance. <b>Space</b> makes every motor loose.</p>
+  <div class="baracts">
+    <button id="voice" class="round" aria-label="Voice: off" title="Voice: say forward, back, left, right, stop, or bow, happy dance, sad, curious"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2.5" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3.5"/></svg></button>
+    <button id="setupbtn" class="round" aria-label="Setup" aria-expanded="false" aria-controls="setup" title="Setup"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button>
+  </div>
+</header>
+
+<div class="strip" aria-live="polite"><div id="snote"></div><div id="kmsg"></div><div id="vmsg"></div></div>
+
+<div id="keys" class="dpad glass off" role="group" aria-label="Hold to walk and turn">
+  <button id="pwalk" class="pol hold" tabindex="-1" aria-label="Forward" title="Hold to walk forward (↑)"><span class="arrow" id="kup"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg></span></button>
+  <button id="pleft" class="pol hold" tabindex="-1" aria-label="Turn left" title="Hold to turn left (←)"><span class="arrow" id="kleft"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></span></button>
+  <div class="mid" aria-hidden="true"></div>
+  <button id="pright" class="pol hold" tabindex="-1" aria-label="Turn right" title="Hold to turn right (→)"><span class="arrow" id="kright"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span></button>
+  <button id="pback" class="pol hold" tabindex="-1" aria-label="Back" title="Hold to walk back (↓)"><span class="arrow" id="kdown"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></button>
 </div>
-<div id="wiz"><div id="wleg"></div><div id="wdo"></div><div id="wst"></div><div id="wbtn"></div></div>
-<div id="msg"></div>
+
+<div class="acts glass" id="acts" aria-label="Actions">
+  <button id="pstand" class="pol primary" title="Ted balances in place. Then hold an arrow key to walk.">Balance</button>
+  <button id="pgetup" title="Ted gets up from the floor">Get up</button>
+  <button id="pstop" class="stop" disabled title="Stop the motion">Stop</button>
+  <button class="relax" id="relax" title="Every motor goes loose (Space)">Relax</button>
+</div>
+
+<div class="top simslot"></div>
+
+<aside id="setup" class="drawer glass" aria-label="Setup">
+  <div class="dhead">
+    <button id="jback" title="Back (Esc)"><svg width="9" height="16" viewBox="0 0 9 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 1.5L1.5 8l6 6.5"/></svg><span class="b-back">Setup</span><span class="b-done">Done</span></button>
+    <h2><span class="t-setup">Setup</span><span class="t-joints">Joints</span><span class="t-match">Match model</span></h2>
+    <button id="setupclose" aria-label="Close" title="Close (Esc)"><svg width="12" height="12" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 3l8 8M11 3l-8 8"/></svg></button>
+  </div>
+  <div class="sview">
+    <p class="runnote">Stop Ted to change his setup.</p>
+    <div class="tools">
+      <div class="posegrp"><h3>Pose</h3><div class="btns"><button data-pose="zero">Straight</button><button data-pose="crouch">Crouch</button></div></div>
+      <div class="calgrp"><h3>Calibration</h3><div class="btns">
+        <button id="find">Find motors</button>
+        <button id="imu">Balance sensor</button>
+        <button id="match">Match model</button>
+        <button id="undo" hidden>Undo last save</button>
+      </div></div>
+    </div>
+    <div class="foot"><h3>View</h3><div class="opts">
+      <label>Target<input type="checkbox" id="ghost" checked></label>
+      <label>Floor<input type="checkbox" id="floor" checked></label>
+      <label>Guides<input type="checkbox" id="guides" checked></label>
+    </div></div>
+    <div class="btns joints"><button id="jopen">Joints</button></div>
+  </div>
+  <div class="jview">
+    <p class="matchhint"><b>Only the model moves.</b> Turn each joint until it looks like the real Ted, then save.</p>
+    <p class="runnote">Stop Ted to move his joints.</p>
+    <div class="btns matchacts">
+      <button id="save" class="mbtn primary">Save as true pose</button>
+      <button id="reset" class="mbtn">Start over</button>
+    </div>
+    <div class="seg" role="group" aria-label="Leg"><button id="segL" aria-pressed="true">Left</button><button id="segR" aria-pressed="false">Right</button></div>
+    <p class="hint livehint"></p>
+    <div class="legs" data-leg="L">
+      <div class="panel atright" id="PL"><h2>Left leg</h2><div id="L"></div></div>
+      <div class="panel atleft" id="PR"><h2>Right leg</h2><div id="R"></div></div>
+    </div>
+  </div>
+</aside>
+
+<div id="wiz" class="glass"><div id="wleg"></div><div id="wdo"></div><div id="wst"></div><div id="wbtn"></div></div>
+<div id="msg" role="status" aria-live="polite"></div>
+
 <script type="importmap">
 { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
@@ -144,8 +333,8 @@ renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 const scene = new THREE.Scene();
-const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-const bg = new THREE.Color(dark ? 0x171716 : 0xf2f1ed);
+const dark = false;                                  // the page is light only (18 Dec redesign)
+const bg = new THREE.Color(0xf5f5f7);
 scene.background = bg;
 scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
 const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 20);
@@ -159,8 +348,8 @@ sun.shadow.radius = 4; sun.shadow.bias = -0.0005;
 scene.add(sun, new THREE.HemisphereLight(0xffffff, dark ? 0x222220 : 0xcfcdc5, 0.6));
 const ground = new THREE.Mesh(new THREE.CircleGeometry(1.2, 64), new THREE.ShadowMaterial({opacity: dark ? .45 : .16}));
 ground.rotation.x = -Math.PI/2; ground.receiveShadow = true; scene.add(ground);
-const grid = new THREE.GridHelper(1.2, 24, dark ? 0x3a3934 : 0xd6d4cc, dark ? 0x2a2927 : 0xe3e1da);
-grid.material.transparent = true; grid.material.opacity = .8; scene.add(grid);
+const grid = new THREE.GridHelper(1.2, 12, 0xe2e2e7, 0xe2e2e7);
+grid.material.transparent = true; grid.material.opacity = .5; scene.add(grid);
 
 // MuJoCo is z-up; three.js is y-up.
 const world = new THREE.Group(); world.rotation.x = -Math.PI/2; scene.add(world);
@@ -170,10 +359,10 @@ function build(model, geos, ghost) {
   const root = new THREE.Group(); const joints = {}; const links = {}; const nodes = [];
   const mats = new Map();
   const mat = (rgba, side) => {
-    if (!ghost && side && rgba[0] > .5) rgba = side === 'l' ? [.60,.74,.96,1] : [.96,.74,.52,1];      // printed parts: left blue, right orange
+    if (!ghost && side && rgba[0] > .5) rgba = side === 'l' ? [.64,.76,.95,1] : [.95,.77,.58,1];      // printed parts: left blue, right orange
     const k = ghost ? 'g' : rgba.join(',');
     if (!mats.has(k)) mats.set(k, ghost
-      ? new THREE.MeshBasicMaterial({color: 0x2f6fd6, transparent:true, opacity:.14, depthWrite:false})
+      ? new THREE.MeshBasicMaterial({color: 0x007aff, transparent:true, opacity:.09, depthWrite:false})
       : new THREE.MeshStandardMaterial({color: new THREE.Color(rgba[0], rgba[1], rgba[2]).convertSRGBToLinear(),
           roughness: rgba[0] > .5 ? .62 : .45, metalness: rgba[0] > .5 ? 0 : .15}));
     return mats.get(k);
@@ -186,11 +375,13 @@ function build(model, geos, ghost) {
     if (b.joint) { joints[b.joint.name] = {node: jn, axis: new THREE.Vector3().fromArray(b.joint.axis), range: b.joint.range}; links[b.joint.name] = []; }
     jn.userData.joint = b.joint ? b.joint.name : null;
   });
+  const moves = i => i >= 0 && !!(model.bodies[i].joint || moves(model.bodies[i].parent));
   model.geoms.forEach(g => {
     const geo = g.mesh ? geos[g.mesh] : new THREE.BoxGeometry(...g.box);
     const m = new THREE.Mesh(geo, mat(g.rgba, (model.bodies[g.body].joint?.name || '').match(/^[lr](?=_)/)?.[0]));
     m.position.fromArray(g.pos); m.quaternion.copy(q(g.quat));
     if (!ghost) { m.castShadow = true; m.receiveShadow = true; }
+    else if (!moves(g.body)) m.visible = false;      // the target's body never differs from the real one: do not tint it
     const jn = nodes[g.body]; jn.add(m);
     if (jn.userData.joint) links[jn.userData.joint].push(m);
     if (/sole/.test(g.mesh || '')) m.userData.sole = true;
@@ -222,9 +413,9 @@ const trail = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMate
 function simLive(s) {
   if (!s) return;
   if (!sim) {
-    document.title = 'Simulated Ted'; document.body.classList.add('sim'); ghostBox.checked = false;
+    document.title = 'Ted · Simulation'; document.body.classList.add('sim'); ghostBox.checked = false;
     const f = document.createElement('div'); f.id = 'simbar';
-    f.innerHTML = '<b>SIMULATION. The real Ted does not move.</b> <select id="simfloor"><option value="low">Slippery floor (closest to yours)</option><option value="high">Grippy floor</option></select> <button id="simpush">Push him</button> <button id="simreset">Back to the middle</button><div id="simmsg"></div>';
+    f.innerHTML = '<b title="The real Ted does not move">Simulation</b> <select id="simfloor" title="Slippery is closest to your floor"><option value="low">Slippery floor</option><option value="high">Grippy floor</option></select> <button id="simpush">Push</button> <button id="simreset">Reset</button><div id="simmsg"></div>';
     document.querySelector('.top').append(f);
     $('simpush').onclick = () => post({cmd: 'sim_push'});
     $('simreset').onclick = () => { simLine.length = 0; post({cmd: 'sim_reset'}); };
@@ -277,7 +468,7 @@ function buildPanel() {
   for (const [id, name, label] of JOINTS) {
     const r = robot.joints[name].range.map(x => x / D2R);
     const el = document.createElement('div'); el.className = 'j';
-    el.innerHTML = `<div class="jh"><span class="jn">${label}</span><span class="jc"></span><button class="fine" data-d="-0.5">−</button><button class="fine" data-d="0.5">+</button><button class="tq">loose</button><span class="jv">—</span></div>
+    el.innerHTML = `<div class="jh"><span class="jn">${label}</span><span class="jc"></span><button class="fine" data-d="-0.5">−</button><button class="fine" data-d="0.5">+</button><button class="tq" title="Hold this motor">loose</button><span class="jv">—</span></div>
       <input type="range" min="${r[0].toFixed(1)}" max="${r[1].toFixed(1)}" step="0.5" value="0">
       <div class="jf"><span>${r[0].toFixed(0)}°</span><span class="mot">motor ${id}</span><span>${r[1].toFixed(0)}°</span></div>`;
     document.getElementById(id <= 5 ? 'L' : 'R').appendChild(el);
@@ -304,7 +495,7 @@ function showRow(row, dragging) {
 function setMatching(on) {
   matching = on; for (const k in corr) delete corr[k];
   document.body.classList.toggle('match', on);
-  document.getElementById('match').textContent = on ? 'Leave match mode' : 'Match model to Ted';
+  setJoints(on);                                     // the sliders are the tool here: open their view, and go back after
   for (const row of Object.values(rows)) {      // a wrong zero can put a joint outside its range: give 30 degrees extra
     const m = on ? 30 : 0; row.s.min = (row.r[0] - m).toFixed(1); row.s.max = (row.r[1] + m).toFixed(1); row.drag = 0; showRow(row);
   }
@@ -329,12 +520,37 @@ async function post(body) {
   } catch (e) { toast('Ted is not answering'); return {error: 'no answer'}; }
   finally { settled(); }
 }
-document.getElementById('relax').onclick = () => post({cmd: 'relax_all'});
+document.getElementById('relax').onclick = () => { voiceCancelSwitch(); post({cmd: 'relax_all'}); };
 document.querySelectorAll('[data-pose]').forEach(b => b.onclick = () => post({cmd: 'pose', targets: POSES[b.dataset.pose], seconds: 2.5}));
-addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); post({cmd: 'relax_all'}); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); voiceCancelSwitch(); post({cmd: 'relax_all'}); } });
 addEventListener('keyup', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') e.preventDefault(); });      // or it clicks the button pressed last, such as Balance
 
 const $ = id => document.getElementById(id);
+
+// ---------- setup drawer ----------
+function setSetup(on) {
+  document.body.classList.toggle('setup', on); $('setupbtn').setAttribute('aria-expanded', on);
+  if (!on && document.activeElement?.closest?.('#setup')) $('setupbtn').focus();
+  if (!on && !matching) setJoints(false);            // the sheet opens on its list again
+  frameView();
+}
+function setJoints(on) {                             // the joint sliders' own view inside the sheet
+  const had = document.activeElement?.closest?.('#setup');
+  document.body.classList.toggle('joints', on);
+  if (had && !document.activeElement.getClientRects().length) $(on ? 'jback' : 'jopen').focus({preventScroll: true});
+  $('setup').scrollTop = 0;
+}
+function setLeg(k) {                                 // one leg at a time
+  document.querySelector('.legs').dataset.leg = k; try { localStorage.tedLeg = k; } catch {}
+  $('segL').setAttribute('aria-pressed', k === 'L'); $('segR').setAttribute('aria-pressed', k === 'R');
+}
+$('segL').onclick = () => setLeg('L'); $('segR').onclick = () => setLeg('R');
+try { if (localStorage.tedLeg === 'R') setLeg('R'); } catch {}
+$('jopen').onclick = () => setJoints(true);
+$('jback').onclick = () => matching ? setMatching(false) : setJoints(false);
+$('setupbtn').onclick = () => setSetup(!document.body.classList.contains('setup'));
+$('setupclose').onclick = () => setSetup(false);
+addEventListener('keydown', e => { if (e.key === 'Escape' && !matching && document.body.classList.contains('setup')) document.body.classList.contains('joints') ? setJoints(false) : setSetup(false); });
 $('match').onclick = () => setMatching(!matching);
 $('reset').onclick = () => { for (const k in corr) delete corr[k]; Object.values(rows).forEach(r => showRow(r)); };
 $('save').onclick = async () => {
@@ -410,7 +626,7 @@ function wizDone() {
   $('wagain').onclick = wizStart; $('wstop').onclick = wizEnd;
 }
 function wizStart() {
-  if (Object.values(held).some(Boolean)) return toast('Hold Ted, press Relax all, then try again');
+  if (Object.values(held).some(Boolean)) return toast('Hold Ted, press Relax, then try again');
   if (wiz?.hi) highlight(wiz.hi, false);
   wiz = {i: 0, found: {}, base: null, hist: []}; document.body.classList.add('wiz'); wizStep();
 }
@@ -460,13 +676,13 @@ $('pstand').onclick = () => {                        // the only button that sta
   const p = style(); if (!p) return toast('The walking styles are not loaded. Reload the page.');
   post({cmd: 'policy', name: p.name, vx: 0, wz: 0});
 };
-$('pstop').onclick = () => post({cmd: 'policy_stop'});
-// Experimental get-up (18 Dec 2026): asks the server what it sees first, then needs a yes. Never starts by itself.
+$('pstop').onclick = () => { voiceCancelSwitch(); post({cmd: 'policy_stop'}); };
+// Get-up (18 Dec 2026): asks the server what it sees, then starts at once. The server refuses when Ted is standing.
 $('pgetup').onclick = async () => {
-  if (running) return toast('Press Stop first.');
+  if (running) return toast('Press Stop first');
   let c; try { c = await (await fetch('/getup_check', {cache: 'no-store'})).json(); } catch { return toast('Ted is not answering'); }
   if (!c.ok) return toast(c.message);
-  if (!confirm(`Get up (experimental). Trained in simulation only.\n\nTed is ${c.message}. He will roll (from a side) and push himself up, using full torque for a few seconds.\n\nKeep a hand near him. Stop or Space makes every motor loose.\n\nStart?`)) return;
+  if (running) return toast('Press Stop first');
   post({cmd: 'getup', route: c.route});
 };
 let running = false, runPolicy = '', lastNote = '';
@@ -485,12 +701,12 @@ function typing() {
   return !!e && (e.isContentEditable || ['SELECT', 'TEXTAREA'].includes(e.tagName) || (e.tagName === 'INPUT' && e.type !== 'checkbox'));
 }
 function steerOff() {                                // why steering does nothing now, or ''
-  if (!running) return 'Press Balance to start. Ted walks only while you hold an arrow key or a direction button.';
-  if (matching || wiz || tip) return 'Steering is off during set-up.';
-  if (typing()) return 'Steering is off while a slider or menu is selected. Click the background.';
-  if (document.hidden || !document.hasFocus()) return 'Click this page first, then steer.';
-  if (!lease) return 'Steering is not ready yet. Wait until Ted is balancing.';
-  if (!fresh()) return 'Steering is off: waiting for news from Ted.';
+  if (!running) return 'Press Balance first';
+  if (matching || wiz || tip) return 'Steering is off during setup';
+  if (typing()) return 'Click the background to steer';
+  if (document.hidden || !document.hasFocus()) return 'Click the page to steer';
+  if (!lease) return 'Wait until Ted is balancing';
+  if (!fresh()) return 'Waiting for Ted';
   const p = styleOf(lease.policy);
   return p && [p.vx, p.back, p.wz].every(Number.isFinite) ? '' : `Steering is off: no speeds for ${lease.policy}. Reload the page.`;
 }
@@ -499,7 +715,7 @@ function paintKeys() {
   $('keys').classList.toggle('off', !!off);
   for (const k in ARROWS) $(ARROWS[k]).classList.toggle('on', has(k));
   for (const id in HOLDS) $(id).classList.toggle('off', !!off);
-  $('kmsg').textContent = stopped || off || `Hold an arrow key or a direction button to steer ${titleOf(lease.policy)}. Let go and Ted is asked to balance; older styles may still step on the spot.`;
+  $('kmsg').textContent = stopped;
 }
 async function sendKeys(vx, wz) {
   const L = lease, seq = ++L.seq, ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), GIVE_UP);
@@ -548,7 +764,8 @@ addEventListener('keydown', e => {
   if (['Meta', 'Control', 'Alt'].includes(e.key)) return cancelKeys('');      // with these held the browser can lose the key-up
   if (!Object.hasOwn(ARROWS, e.key)) return;
   if (arrows.has(e.key)) e.preventDefault();
-  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || steerOff()) return;
+  if (e.repeat || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+  const off = steerOff(); if (off) { if (!typing() && !matching && !wiz && !tip) toast(off); return; }
   e.preventDefault(); stopped = ''; voiceDrop(); arrows.add(e.key); steer(); paintKeys();
 });
 addEventListener('keyup', e => letGo(e.key));
@@ -589,6 +806,41 @@ const NAMES = {ArrowUp: 'going forward', ArrowDown: 'going back', ArrowLeft: 'tu
 const PHRASE = Object.fromEntries(Object.entries(SAY).flatMap(([k, l]) => l.map(w => [w, k])));
 let ear = null, spoken = null, next = null;          // ear: the open microphone; spoken: {a, until}; next: {k, at, id}, waits for him to stand first
 const vsay = t => { $('vmsg').textContent = t; };
+// ---------- voice emotes (20 Dec 2026): "bow", "be sad", "do a happy dance" / "bounce", "look curious" ----------
+// Only while Ted already runs something (Balance or an emote): voice still never wakes him from loose or lying down.
+// A switch is Stop (his own ramp to the crouch), then the new one at zero speed, retried while he is still stopping.
+// During an emote, "stop" or "walk" goes back to the walk he came from; a direction word does that first, then the direction.
+const EMOTE = {dance_bow: ['bow', 'bows', 'bowing'], dance_happy: ['happy', 'dance', 'dancing', 'bounce', 'bouncing', 'party'],
+  dance_sad: ['sad', 'sadly', 'unhappy', 'cry', 'crying'], dance_curious: ['curious', 'look', 'looking', 'wonder']};
+for (const [k, l] of Object.entries(EMOTE)) for (const w of l) PHRASE[w] = k;
+for (const w of ['walk', 'walking', 'balance', 'normal']) PHRASE[w] = 'home';
+const isEmote = n => Object.hasOwn(EMOTE, n);
+let homeWalk = '', switching = null, afterSwitch = null, tickPol = '', tickSince = 0;   // switching: {want}; afterSwitch: {k, until}
+const walkName = () => homeWalk || (styleOf($('style').value) && !isEmote($('style').value) ? $('style').value : 'n26_calm3');
+const inEmote = () => (switching ? isEmote(switching.want) : running && isEmote(runPolicy));
+function voiceSwitch(name, msg) {
+  if (!running && !switching) return vsay('Heard you, but press Balance first: voice only switches while Ted is balancing.');
+  if (runPolicy === 'getup') return vsay('Heard you, but he is getting up.');
+  if (running && !isEmote(runPolicy)) homeWalk = runPolicy;
+  cancelKeys(''); voiceStop(); vsay(msg);
+  if (switching) return void (switching.want = name);
+  if (running && runPolicy === name && (!isEmote(name) || performance.now() - tickSince < 3000)) return;     // the same emote again after 3 s: do it again
+  const sw = switching = {want: name};
+  (async () => {
+    let err = (await post({cmd: 'policy_stop'})).error || ''; const t0 = performance.now();
+    while (!err && switching === sw && performance.now() - t0 < 15000) {
+      await new Promise(r => setTimeout(r, 400)); if (switching !== sw) return;
+      let j; try { j = await (await fetch('/', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({cmd: 'policy', name: sw.want, vx: 0, wz: 0})})).json(); }
+      catch { j = {error: 'Ted is not answering'}; }
+      if (!j.error) break;
+      if (!/still stopping|stopped just now/i.test(j.error)) err = j.error;
+    }
+    if (switching !== sw) return;
+    switching = null; if (err || performance.now() - t0 >= 15000) { afterSwitch = null; vsay(`Could not start ${titleOf(sw.want)}: ${err || 'he did not finish stopping'}`); }
+  })();
+}
+const voiceHome = msg => voiceSwitch(walkName(), msg);
+function voiceCancelSwitch() { switching = afterSwitch = null; }
 function voiceDrop() { if (spoken) arrows.delete(spoken.a); spoken = next = null; }      // a real key takes over, or nothing at all
 function voiceStop(why) { const a = spoken?.a; spoken = next = null; if (a) letGo(a); if (why) vsay(why); }
 function voiceStart(k) {
@@ -607,6 +859,9 @@ function voiceGo(k) {
 }
 function voiceTick() {
   const t = performance.now();
+  if (runPolicy !== tickPol) { tickPol = runPolicy; tickSince = t; }
+  if (afterSwitch && t > afterSwitch.until) { afterSwitch = null; vsay('Gave up waiting for the walk. Say it again.'); }
+  if (afterSwitch && !switching && running && !isEmote(runPolicy) && runPolicy !== 'getup' && t - tickSince > 1500 && !steerOff()) { const k = afterSwitch.k; afterSwitch = null; voiceGo(k); }
   if (spoken && !arrows.has(spoken.a)) { spoken = null; vsay('Stopped.'); }
   if (ear?.ready && (t - ear.last > VOICE.deaf || ear.sent - ear.heard > VOICE.deaf / 50)) { if (spoken || next) voiceStop('Stopped: I could not hear you for a moment.'); }
   else if (spoken && t > spoken.until) voiceStop('Stopped by himself. Say it again to go on.');
@@ -614,12 +869,20 @@ function voiceTick() {
 }
 function voiceHeard(text, done) {                    // text so far; acts on the newest command word at once; done: the sentence is over
   const said = text.split(' ').map(w => PHRASE[w]).filter(Boolean), k = said.at(-1);
-  if (k && (said.length > ear.n || k !== ear.k)) { if (k === 'stop') { cancelKeys(''); voiceStop('Heard you: stop.'); } else voiceGo(k); }
+  if (k && (said.length > ear.n || k !== ear.k)) {
+    if (k === 'stop' || k === 'home') {
+      afterSwitch = null;
+      if (inEmote()) voiceHome(`Heard you: ${k === 'stop' ? 'stop' : 'walk'}. Back to balancing.`);
+      else if (k === 'stop') { if (switching) voiceCancelSwitch(); cancelKeys(''); voiceStop('Heard you: stop.'); }
+    } else if (isEmote(k)) { afterSwitch = null; voiceSwitch(k, `Heard you: ${titleOf(k)}.`); }
+    else if (inEmote()) { afterSwitch = {k, until: performance.now() + 20000}; voiceHome(`Heard you: back to walking first, then ${NAMES[k]}.`); }
+    else voiceGo(k);
+  }
   if (k) { ear.n = said.length; ear.k = k; }
   if (done) { ear.n = 0; ear.k = ''; }
 }
 function voiceOff(why = '') {
-  const e = ear; ear = null; voiceStop(); vsay(why); $('voice').textContent = 'Voice: off'; $('voice').classList.remove('on');
+  const e = ear; ear = null; voiceCancelSwitch(); voiceStop(); vsay(why); $('voice').ariaLabel = 'Voice: off'; $('voice').classList.remove('on');
   for (const t of e?.mic?.getTracks() ?? []) t.stop();
   e?.ctx?.close(); e?.rec?.remove();
 }
@@ -632,12 +895,12 @@ function loadVosk() {
 }
 $('voice').onclick = async () => {
   if (ear) return voiceOff();
-  const e = ear = {sent: 0, heard: 0, last: 0, n: 0, k: ''}; $('voice').textContent = 'Voice: starting…'; vsay('Getting voice ready. The first time this downloads 47 MB.');
+  const e = ear = {sent: 0, heard: 0, last: 0, n: 0, k: ''}; $('voice').ariaLabel = 'Voice: starting…'; vsay('Getting voice ready. The first time this downloads 47 MB.');
   try {
     const mic = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true}});
     if (ear !== e) return mic.getTracks().forEach(t => t.stop());
     e.mic = mic; const model = await loadVosk(); if (ear !== e) return;
-    e.rec = new model.KaldiRecognizer(16000, JSON.stringify([...Object.keys(PHRASE), 'go', 'walk', 'move', 'turn', '[unk]']));
+    e.rec = new model.KaldiRecognizer(16000, JSON.stringify([...new Set([...Object.keys(PHRASE), 'go', 'move', 'turn', 'do', 'a', 'be', '[unk]'])]));
     const on = (t, done) => { if (ear !== e) return; e.heard++; voiceHeard(t ?? '', done); };
     e.rec.on('partialresult', m => on(m.result.partial, false)); e.rec.on('result', m => on(m.result.text, true));
     e.ctx = new AudioContext({sampleRate: 16000});
@@ -648,7 +911,7 @@ $('voice').onclick = async () => {
     e.ctx.createMediaStreamSource(mic).connect(node); node.connect(e.ctx.destination);
     mic.getAudioTracks()[0].addEventListener('ended', () => { if (ear === e) voiceOff('Voice is off: the microphone was unplugged.'); });
     await e.ctx.resume(); e.last = performance.now(); e.ready = true;
-    $('voice').textContent = 'Voice: on'; $('voice').classList.add('on'); vsay('Listening. Press Balance, then say: forward, back, left, right, stop.');
+    $('voice').ariaLabel = 'Voice: on'; $('voice').classList.add('on'); vsay('Listening. Press Balance, then say: forward, back, left, right, stop, or bow, happy dance, sad, curious.');
   } catch (x) { if (ear === e) voiceOff(x.name === 'NotAllowedError' ? 'Voice is off: allow the microphone for this page, then try again.' : `Voice is off: ${x.message}`); }
 };
 
@@ -672,7 +935,7 @@ async function poll() {
     }
     $('undo').hidden = !s.can_undo || matching;
     up = s.up; imuYaw = s.imu_yaw ?? 0; wizTick(s.joints); tipTick(up);
-    document.body.classList.toggle('run', running); $('style').disabled = running;
+    document.body.classList.toggle('run', running); $('style').disabled = running; $('pstop').disabled = !running;
     if (running) {                                   // the menu shows what really runs
       if (document.activeElement === $('style')) $('style').blur();
       if ($('style').value !== runPolicy) $('style').value = runPolicy;
@@ -680,18 +943,23 @@ async function poll() {
     }
     const [cx, , cw] = s.run.cmd ?? [0, 0, 0], now = !running ? '' : cw > 0 ? 'pleft' : cw < 0 ? 'pright' : cx > 0 ? 'pwalk' : cx < 0 ? 'pback' : 'pstand';
     for (const b of ['pstand', 'pwalk', 'pback', 'pleft', 'pright']) $(b).classList.toggle('now', b === now);
-    if (s.run.note !== lastNote) { lastNote = s.run.note; if (lastNote) toast(lastNote); }
-    $('imu').textContent = s.imu_ready ? 'Redo balance sensor' : 'Set up balance sensor';
+    if (s.run.note !== lastNote) { lastNote = s.run.note; if (lastNote && lastNote !== 'running') toast(lastNote); }
+    $('imu').textContent = s.imu_ready ? 'Redo balance sensor' : 'Balance sensor';
     const t = performance.now();
     if (t - lastHz > 1000) { hz = frames * 1000 / (t - lastHz); frames = 0; lastHz = t; }
     dot.className = 'dot ' + (s.mock ? 'mock' : 'live');
-    st.textContent = s.sim ? `simulated Ted (no robot) · ${hz.toFixed(0)} Hz` : s.mock ? `pretend Ted (no robot) · ${hz.toFixed(0)} Hz` : `live · ${hz.toFixed(0)} Hz`;
-    if (s.full_speed === false) st.textContent += ' · some motors are still slow';
-    st.textContent += up ? ` · lean ${up[1] >= 0 ? 'right' : 'left'} ${Math.abs(Math.asin(up[1]) / D2R).toFixed(1)}° · ${up[0] >= 0 ? 'forward' : 'back'} ${Math.abs(Math.asin(up[0]) / D2R).toFixed(1)}°` : ' · no balance sensor';   // sensor: up[1] > 0 = leaning to his right
-    if (s.run.on) st.textContent = `${titleOf(runPolicy)}: ${s.run.note}${s.run.cmd?.[0] ? ', walking' : ''} · ${(s.run.hz || 0).toFixed(0)} steps/s${s.run.volt ? ' · ' + s.run.volt.toFixed(1) + ' V' : ''}`;
+    const lean = up ? `lean ${up[1] >= 0 ? 'right' : 'left'} ${Math.abs(Math.asin(up[1]) / D2R).toFixed(1)}° · ${up[0] >= 0 ? 'forward' : 'back'} ${Math.abs(Math.asin(up[0]) / D2R).toFixed(1)}°` : 'no balance sensor';   // sensor: up[1] > 0 = leaning to his right
+    leanText = up ? `Lean ${Math.abs(Math.asin(up[0]) / D2R).toFixed(1)}° ${up[0] >= 0 ? 'forward' : 'back'} · ${Math.abs(Math.asin(up[1]) / D2R).toFixed(1)}° ${up[1] >= 0 ? 'right' : 'left'}` : '';
+    const note = s.run.note || '', cap = t => t.charAt(0).toUpperCase() + t.slice(1);
+    let text = s.sim ? 'Simulation' : s.mock ? 'Demo' : 'Ready';
+    if (s.full_speed === false) text += ' · Motors still slow';
+    if (!up) text += ' · No balance sensor';
+    if (s.run.on) text = (note === 'running' ? (s.run.cmd?.[0] || s.run.cmd?.[2] ? 'Walking' : 'Balancing') : cap(note)) + (s.run.volt ? ' · ' + s.run.volt.toFixed(1) + ' V' : '');
+    st.textContent = text;
+    st.title = s.run.on ? `${titleOf(runPolicy)}: ${note} · ${(s.run.hz || 0).toFixed(0)} steps/s · ${lean}` : `${s.sim ? 'simulated Ted (no robot)' : s.mock ? 'pretend Ted (no robot)' : 'live'} · ${hz.toFixed(0)} Hz · ${lean}`;
   } catch (e) {
     if (lease) dropLease('Steering stopped: Ted is not answering');
-    if (++failing > 3) { dot.className = 'dot off'; st.textContent = 'Ted is not answering'; }
+    if (++failing > 3) { dot.className = 'dot off'; st.textContent = 'Ted is not answering'; st.title = ''; }
   }
   setTimeout(poll, 60);
 }
@@ -700,9 +968,21 @@ async function poll() {
 function resize() {
   const w = innerWidth, h = innerHeight;
   renderer.setSize(w, h, false); camera.aspect = w / h;
+  frameView();
+}
+function frameView() {                               // drawing only: centre Ted between the bar, the bottom cards and an open drawer
+  const w = innerWidth, h = innerHeight, box = s => document.querySelector(s).getBoundingClientRect();
+  const cards = ['.dpad', '.acts', '#wiz'].map(box).filter(c => c.height > 0);      // hidden cards do not count
+  const t = box('.bar').bottom + 8, b = Math.min(h, ...cards.map(c => c.top + 40)), sd = box('#setup');
+  const r = sd.width && sd.left > w / 2 ? sd.left : w;
+  camera.zoom = Math.max(.6, Math.min(1, (b - t) / h * 1.4, (r / w) * 1.25));
+  camera.setViewOffset(w, h, w / 2 - r / 2, h / 2 - (t + b) / 2, w, h);
   camera.updateProjectionMatrix();
 }
 addEventListener('resize', resize); resize();
+new ResizeObserver(() => { document.documentElement.style.setProperty('--acth', $('acts').offsetHeight + 'px'); resize(); })
+  .observe(document.querySelector('.acts'));
+new MutationObserver(frameView).observe(document.body, {attributes: true, attributeFilter: ['class']});      // run, wiz, setup...
 for (const [sel, v] of [['.top', '--toph'], ['.foot', '--footh']])      // narrow screens stack the leg panels between these two
   new ResizeObserver(([e]) => document.documentElement.style.setProperty(v, e.target.offsetHeight + 'px')).observe(document.querySelector(sel));
 // Each leg's panel sits on the side of the screen where that leg is (it swaps when you look from behind).
@@ -713,7 +993,29 @@ function placePanels() {
   if (pressing || Math.abs(d) < .03) return;
   $('PL').className = 'panel ' + (d > 0 ? 'atright' : 'atleft'); $('PR').className = 'panel ' + (d > 0 ? 'atleft' : 'atright');
 }
-const ghostBox = document.getElementById('ghost'), floorBox = document.getElementById('floor');
+const ghostBox = document.getElementById('ghost'), floorBox = document.getElementById('floor'), guideBox = document.getElementById('guides');
+// Guides: grey = true vertical and true level, blue = Ted's own up and hip line. The gap between them is his lean.
+const guideLine = (color, dashed) => { const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+  dashed ? new THREE.LineDashedMaterial({color, dashSize: .012, gapSize: .008, depthTest: false, transparent: true, opacity: .9})
+         : new THREE.LineBasicMaterial({color, depthTest: false, transparent: true, opacity: .95}));
+  l.renderOrder = 10; l.frustumCulled = false; world.add(l); return l; };
+const G = {plumb: guideLine(0x8e8e93, true), level: guideLine(0x8e8e93, true), axis: guideLine(0x007aff), hips: guideLine(0x007aff)};
+let leanText = '';
+function setLine(l, a, b) { l.geometry.setFromPoints([a, b]); if (l.material.isLineDashedMaterial) l.computeLineDistances(); }
+function updateGuides() {
+  const on = guideBox.checked && robot && !wiz;
+  for (const l of Object.values(G)) l.visible = !!on;
+  const pill = $('leanpill'); pill.hidden = !on || !leanText; if (on && leanText) pill.textContent = leanText;
+  if (!on) return;
+  robot.root.updateMatrixWorld(true);
+  const H = world.worldToLocal(robot.root.localToWorld(new THREE.Vector3().fromArray(model.bodies[0].pos)));
+  const r = robot.root.quaternion, upB = new THREE.Vector3(0, 0, 1).applyQuaternion(r), side = new THREE.Vector3(0, 1, 0).applyQuaternion(r);
+  const flat = new THREE.Vector3(side.x, side.y, 0).normalize(), F = new THREE.Vector3(H.x, H.y, 0), L = .3, w = .09;
+  setLine(G.plumb, F, F.clone().add(new THREE.Vector3(0, 0, L)));
+  setLine(G.axis, F, F.clone().addScaledVector(upB, L));
+  setLine(G.level, H.clone().addScaledVector(flat, -w), H.clone().addScaledVector(flat, w));
+  setLine(G.hips, H.clone().addScaledVector(side, -w), H.clone().addScaledVector(side, w));
+}
 function frame() {
   requestAnimationFrame(frame);
   if (robot) {
@@ -724,7 +1026,7 @@ function frame() {
     }
     const drawn = sim || matching || wiz ? d => d : trueAngles;      // while matching, the model must show the plain readings
     setPose(robot, drawn(now)); placePanels();
-    if (sim) { simFrame(); controls.update(); return renderer.render(scene, camera); }
+    if (sim) { simFrame(); updateGuides(); controls.update(); return renderer.render(scene, camera); }
     const g = {...live, ...goal};
     setPose(ghostBot, drawn(g));
     const anyGoal = Object.keys(goal).some(k => Math.abs(goal[k] - (live[k] ?? 0)) > 1.5);
@@ -735,6 +1037,7 @@ function frame() {
     let z = 0;
     if (floorBox.checked) { robot.root.position.z = 0; z = -lowestZ(robot); }
     robot.root.position.z = z; ghostBot.root.position.z = z;
+    updateGuides();
   }
   controls.update(); renderer.render(scene, camera);
 }

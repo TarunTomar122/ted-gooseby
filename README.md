@@ -17,7 +17,8 @@ This repo holds everything: the 3D-printable parts, the wiring plan, a physics t
 | Print, wire and assemble | ✅ Done |
 | Build a physics twin in MuJoCo | ✅ Done, and tuned against recordings of the real robot |
 | Balance on the real robot | ✅ Done |
-| Walk on the real robot | ✅ Walks forward with a waddle he learned by copying a "duck walk". He still drifts off course on longer walks. |
+| Walk on the real robot | ✅ **Calm 3** walks forward, back and turns. He still drifts off course on longer walks. |
+| Emotes on voice | ✅ Say "bow", "be sad", "do a happy dance" or "look curious" and he does it |
 | Get up after a fall | ✅ From face down or a side on the real robot (3 out of 3 tries). From his back it works in simulation and is next to try for real. |
 | Walk straight for a long time | 🔧 Working on it |
 | Ted V2 legs: closer feet, stiffer hips, same motors | 🔧 Being designed |
@@ -26,7 +27,9 @@ This repo holds everything: the 3D-printable parts, the wiring plan, a physics t
 
 Ted's walk is a small neural network that runs 50 times a second on the Pi. It reads the balance sensor, the motor angles and the arrow key you hold, and answers with 10 motor targets. It learned in the twin by trial and error: thousands of virtual Teds falling over at once while the network slowly finds out what keeps them up.
 
-The walk we like most right now is **D1 · Duck History**. It started by copying "Duck Walk", one of our hand-searched trick motions: low, waddling, and good at lifting its feet, but it wandered and fell. The network copied that motion and was then trained further to be faster and fall less. Instead of a clock that counts steps, it remembers the last 0.64 seconds of what it felt and did. It walks forward only for now, and it still turns slowly to one side on long walks.
+His default walk since 19 Dec is **Calm 3**. It is a slow forward walk (one step every 0.6 s) that was fine-tuned with two extra costs: one for a step where a foot barely leaves the floor, and one for jerky motor commands. The version before it sometimes stepped twice with the same foot, which looked like a wasted step. Calm 3 has no missed steps in the twin, and on the real floor it stepped left, right, left, right through a whole long press. Back and turns use an older network.
+
+Before that the favourite was **D1 · Duck History**, which copied a waddling "duck walk" trick and remembers the last 0.64 seconds instead of counting steps.
 
 ![Ted walking in the MuJoCo twin](docs/images/ted_walk.gif)
 
@@ -36,9 +39,15 @@ The walk we like most right now is **D1 · Duck History**. It started by copying
 
 Getting up is a scripted motion with a small trained correction on top. The script knows the rough moves: tuck the legs under, push the body up, stand. The trained part, which may only nudge each motor a little, fixes the timing and balance for whatever pose Ted actually landed in. From his back he first rocks up into a sitting V, tips onto his side, and then does the same thing as from a side. One page button does all of it.
 
+## Emotes
+
+Ted can bow, bounce, look curious, and look sad and then hopeful. Each one is animated as a path for his torso (height, tilt, lean and twist). Inverse kinematics turns that path into the ten joint angles while both feet stay flat on the floor and his centre of mass stays well inside them. While he plays it, a small reflex on the hip roll keeps him level, and the ankles slowly even out the load between his two feet. He leans into a slightly lower, forward stance for each emote. In that stance he survives more pushes than when he stands still, because standing still keeps his weight close to his heels.
+
+Every emote was checked on 12 fitted twins of Ted. Each run randomly shifted the motor zeros, tilted the balance sensor, made the motors slower or weaker and changed the floor grip, and some runs also gave him a push. They survive 95 to 96 % of pushes. Two things still fail that check, and both come from the hardware. His feet slowly slide during the long bounce, because the plastic at his hips and ankles bends. And a quick tap dance cannot work, because with no sideways ankle joint he cannot take the weight off one flat foot. Ted V2's stiffer parts are meant to fix the first.
+
 ## Driving him
 
-Ted serves a web page you open on a laptop. It shows him live in 3D, and you drive him with the arrow keys, buttons or your voice. Balance starts a walk standing still, holding an arrow walks, and Space makes every motor loose at once. A setup panel finds which motor is which, sets up the balance sensor and lines up the motor zeros. `sh tools/ted_live.sh mock` runs the page with a pretend Ted, so you can try it without the robot.
+Ted serves a web page you open on a laptop. It shows him live in 3D, and you drive him with the arrow keys, buttons or your voice. By voice he understands forward, back, left, right and stop, plus the emotes (once he is balancing): "bow", "be sad", "happy dance", "curious". Saying "walk" or a direction during an emote brings him back to walking. Balance starts a walk standing still, holding an arrow walks, and Space makes every motor loose at once. A setup panel finds which motor is which, sets up the balance sensor and lines up the motor zeros. `sh tools/ted_live.sh mock` runs the page with a pretend Ted, so you can try it without the robot.
 
 ## See it in 3D
 

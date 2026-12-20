@@ -1,0 +1,8 @@
+{
+ "title": "Calm 3b (test)",
+ "note": "Calm 3 with a light smoothing filter on back, turn and standing only (the forward walk is unchanged). Twin: back and turns 43% less jerky, falls no more than Calm 3, steps as well or better; turns about 5% slower. Not yet tried on the real floor.",
+ "order": -9,
+ "vx": 0.1,
+ "back": -0.06,
+ "wz": 0.6
+}
