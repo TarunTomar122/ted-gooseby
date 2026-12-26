@@ -54,6 +54,10 @@ V1 does it differently, and for real: a scripted motion with a small trained cor
 
 ## Tricks and emotes
 
+<img src="docs/images/ted_v2_beanie.gif" width="360" alt="Ted V2 in a red beanie, walking up, bowing and tapping his toes">
+
+*Ted saying Hello in his beanie. The pause between the bow and the toe taps is cut short.*
+
 | Trick | What he does | On the real V2 |
 |---|---|---|
 | **Hello** | 20 steps forward, a bow, then toe taps | ✅ |
