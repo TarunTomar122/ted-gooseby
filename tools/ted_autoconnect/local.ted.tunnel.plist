@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Keeps http://127.0.0.1:8771 on this Mac connected to Ted. Install in ~/Library/LaunchAgents/. -->
+<plist version="1.0">
+<dict>
+	<key>Label</key>
+	<string>local.ted.tunnel</string>
+	<key>ProgramArguments</key>
+	<array>
+		<string>/usr/bin/ssh</string>
+		<string>-N</string>
+		<string>-T</string>
+		<string>-o</string><string>ControlMaster=no</string>
+		<string>-o</string><string>ControlPath=none</string>
+		<string>-o</string><string>ControlPersist=no</string>
+		<string>-o</string><string>BatchMode=yes</string>
+		<string>-o</string><string>ExitOnForwardFailure=yes</string>
+		<string>-o</string><string>ConnectTimeout=5</string>
+		<string>-o</string><string>ServerAliveInterval=3</string>
+		<string>-o</string><string>ServerAliveCountMax=3</string>
+		<string>-o</string><string>ForwardAgent=no</string>
+		<string>-L</string><string>127.0.0.1:8771:127.0.0.1:8771</string>
+		<string>ted@ted.local</string>
+	</array>
+	<key>RunAtLoad</key>
+	<true/>
+	<key>KeepAlive</key>
+	<true/>
+	<key>ThrottleInterval</key>
+	<integer>10</integer>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+	<key>StandardOutPath</key>
+	<string>/dev/null</string>
+	<key>StandardErrorPath</key>
+	<string>/tmp/ted-tunnel.log</string>
+</dict>
+</plist>

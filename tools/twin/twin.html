@@ -445,11 +445,17 @@ function simFrame() {                                // plays the 50 frames a se
 }
 
 let robot, ghostBot, model;
-const live = {}; const goal = {}; const held = {};
+const live = {}; const goal = {}; const held = {}; let isV2 = false;
 let matching = false; const corr = {};      // match mode: sim degrees added to each reading, model only
 async function load() {
   model = await (await fetch('/twin/model.json')).json();
-  const buf = await (await fetch('/twin/mesh.bin')).arrayBuffer();
+  try { const lv = await (await fetch('/live', {cache: 'no-store'})).json(); if (lv.robot === 'v2') {      // V2 (26 Dec): its own stand, no V1 reading errors, get-up only when installed
+    isV2 = true; POSES.crouch = {1:0,2:0,3:-25.8,4:51.6,5:-25.8,6:0,7:0,8:-25.8,9:51.6,10:-25.8};
+    for (const k of Object.keys(EMOTE)) { const n = k.replace('dance_', 'v2_'); EMOTE[n] = EMOTE[k]; delete EMOTE[k]; for (const w of EMOTE[n]) PHRASE[w] = n; }
+    for (const n in READS_OFF) READS_OFF[n] = 0;
+    if (!lv.getup) $('pgetup').style.display = 'none'; } } catch {}
+  const last = model.meshes.at(-1);      // the size in the address: another body never gets the browser's saved copy of this one
+  const buf = await (await fetch(`/twin/mesh.bin?${last.fOff}`)).arrayBuffer();
   const geos = {};
   for (const m of model.meshes) {
     const g = new THREE.BufferGeometry();
@@ -816,7 +822,7 @@ for (const [k, l] of Object.entries(EMOTE)) for (const w of l) PHRASE[w] = k;
 for (const w of ['walk', 'walking', 'balance', 'normal']) PHRASE[w] = 'home';
 const isEmote = n => Object.hasOwn(EMOTE, n);
 let homeWalk = '', switching = null, afterSwitch = null, tickPol = '', tickSince = 0;   // switching: {want}; afterSwitch: {k, until}
-const walkName = () => homeWalk || (styleOf($('style').value) && !isEmote($('style').value) ? $('style').value : 'n26_calm3');
+const walkName = () => homeWalk || (styleOf($('style').value) && !isEmote($('style').value) ? $('style').value : isV2 ? 'v2_walk' : 'n26_calm3');
 const inEmote = () => (switching ? isEmote(switching.want) : running && isEmote(runPolicy));
 function voiceSwitch(name, msg) {
   if (!running && !switching) return vsay('Heard you, but press Balance first: voice only switches while Ted is balancing.');
@@ -948,8 +954,8 @@ async function poll() {
     const t = performance.now();
     if (t - lastHz > 1000) { hz = frames * 1000 / (t - lastHz); frames = 0; lastHz = t; }
     dot.className = 'dot ' + (s.mock ? 'mock' : 'live');
-    const lean = up ? `lean ${up[1] >= 0 ? 'right' : 'left'} ${Math.abs(Math.asin(up[1]) / D2R).toFixed(1)}° · ${up[0] >= 0 ? 'forward' : 'back'} ${Math.abs(Math.asin(up[0]) / D2R).toFixed(1)}°` : 'no balance sensor';   // sensor: up[1] > 0 = leaning to his right
-    leanText = up ? `Lean ${Math.abs(Math.asin(up[0]) / D2R).toFixed(1)}° ${up[0] >= 0 ? 'forward' : 'back'} · ${Math.abs(Math.asin(up[1]) / D2R).toFixed(1)}° ${up[1] >= 0 ? 'right' : 'left'}` : '';
+    const lean = up ? `lean ${up[1] >= 0 ? 'right' : 'left'} ${Math.abs(Math.asin(up[1]) / D2R).toFixed(1)}° · ${(isV2 ? up[0] <= 0 : up[0] >= 0) ? 'forward' : 'back'} ${Math.abs(Math.asin(up[0]) / D2R).toFixed(1)}°` : 'no balance sensor';   // sensor: up[1] > 0 = leaning to his right
+    leanText = up ? `Lean ${Math.abs(Math.asin(up[0]) / D2R).toFixed(1)}° ${(isV2 ? up[0] <= 0 : up[0] >= 0) ? 'forward' : 'back'} · ${Math.abs(Math.asin(up[1]) / D2R).toFixed(1)}° ${up[1] >= 0 ? 'right' : 'left'}` : '';
     const note = s.run.note || '', cap = t => t.charAt(0).toUpperCase() + t.slice(1);
     let text = s.sim ? 'Simulation' : s.mock ? 'Demo' : 'Ready';
     if (s.full_speed === false) text += ' · Motors still slow';

@@ -1,0 +1,125 @@
+{
+ "hip_yaw_bracket": {
+  "volume_mm3": 9711.2,
+  "mass_g": 9.03,
+  "link": "yaw"
+ },
+ "hip_cover": {
+  "volume_mm3": 990.1,
+  "mass_g": 0.92,
+  "link": "yaw"
+ },
+ "hip_roll_bracket": {
+  "volume_mm3": 28161.1,
+  "mass_g": 26.19,
+  "link": "roll"
+ },
+ "thigh": {
+  "volume_mm3": 20392.5,
+  "mass_g": 18.97,
+  "link": "pitch"
+ },
+ "thigh_cover": {
+  "volume_mm3": 8707.8,
+  "mass_g": 8.1,
+  "link": "pitch"
+ },
+ "shin": {
+  "volume_mm3": 10892.0,
+  "mass_g": 10.13,
+  "link": "knee"
+ },
+ "foot": {
+  "volume_mm3": 34089.4,
+  "mass_g": 31.7,
+  "link": "ankle"
+ },
+ "sole_tpu": {
+  "volume_mm3": 27684.4,
+  "mass_g": 16.61,
+  "link": "sole"
+ },
+ "torso_base": {
+  "volume_mm3": 71812.1,
+  "mass_g": 66.79,
+  "link": "torso"
+ },
+ "electronics_deck": {
+  "volume_mm3": 26183.7,
+  "mass_g": 24.35,
+  "link": "torso"
+ },
+ "torso_shell": {
+  "volume_mm3": 155771.3,
+  "mass_g": 144.87,
+  "link": "torso"
+ },
+ "face_panel": {
+  "volume_mm3": 6592.1,
+  "mass_g": 6.13,
+  "link": "torso"
+ },
+ "_total_cad_mass_g": 1216.9,
+ "_print_rotation_deg": {
+  "hip_yaw_bracket": [
+   180,
+   0,
+   0
+  ],
+  "hip_cover": [
+   0,
+   90,
+   0
+  ],
+  "hip_roll_bracket": [
+   -90,
+   0,
+   0
+  ],
+  "thigh": [
+   0,
+   0,
+   0
+  ],
+  "thigh_cover": [
+   -90,
+   0,
+   0
+  ],
+  "shin": [
+   0,
+   -90,
+   0
+  ],
+  "foot": [
+   0,
+   0,
+   0
+  ],
+  "sole_tpu": [
+   180,
+   0,
+   0
+  ],
+  "torso_base": [
+   0,
+   0,
+   0
+  ],
+  "electronics_deck": [
+   0,
+   0,
+   0
+  ],
+  "torso_shell": [
+   180,
+   0,
+   0
+  ],
+  "face_panel": [
+   0,
+   90,
+   0
+  ]
+ }
+}

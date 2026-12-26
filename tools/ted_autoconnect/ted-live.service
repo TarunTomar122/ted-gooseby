@@ -1,0 +1,27 @@
+# Ted's live server at boot: idle, motors loose. Nothing here arms a motor or starts a walk.
+# Install as /etc/systemd/system/ted-live.service. Log: journalctl -u ted-live
+[Unit]
+Description=Ted live server (idle until someone uses the page)
+# Retry forever: the motors may be switched on long after the Pi.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=ted
+WorkingDirectory=/home/ted/ted/releases/r8-20261215-1849/tools
+Environment=TED_CAL=/home/ted/ted/calibration_zero.json
+# No pretend Ted, and the server checks the motors by reading only: it writes nothing to them while starting.
+Environment=TED_AUTO_START=1
+UnsetEnvironment=TED_MOCK TED_PORT TED_TORQUE TED_POLICIES
+# Read-only check of devices, port and all 10 motors. If it fails, the server is not started and systemd tries again.
+ExecStartPre=/home/ted/venv/bin/python -u ted_preflight.py
+ExecStart=/home/ted/venv/bin/python -u calib_server.py
+# on-failure, not always: a deliberate stop (systemctl stop, or pkill, which exits 0) stays stopped until the next boot.
+Restart=on-failure
+RestartSec=10
+TimeoutStartSec=60
+# Time for the server to switch torque off on its way out.
+TimeoutStopSec=15
+
+[Install]
+WantedBy=multi-user.target

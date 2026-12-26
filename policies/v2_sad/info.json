@@ -1,0 +1,9 @@
+{
+ "title": "Emote: Sad then Hopeful",
+ "note": "He droops and sinks with a sigh, then slowly rises, chest up. 11 s. Feet stay planted; the arrow keys do nothing. Made for V2's body and checked in simulation only (26 Dec): 48 random bodies, no falls, also with light shoves. Keep the string on the first time.",
+ "order": -7.7,
+ "vx": 0,
+ "back": 0,
+ "wz": 0,
+ "robot": "v2"
+}

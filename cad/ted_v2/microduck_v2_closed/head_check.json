@@ -1,0 +1,129 @@
+{
+ "head": "v12",
+ "inputs": {
+  "v12_shell.stl": {
+   "sha256": "dcd12427f73ef99d",
+   "stl_mm3": 155755.4,
+   "solid_mm3": 155771.3
+  },
+  "v12_panel.stl": {
+   "sha256": "3b9a29bc7b23eeb4",
+   "stl_mm3": 6592.0,
+   "solid_mm3": 6592.1
+  },
+  "v12_oled_glass.stl": {
+   "sha256": "2c74d495d93835d5",
+   "stl_mm3": 1442.9,
+   "solid_mm3": 1442.9
+  },
+  "v12_oled_glow.stl": {
+   "sha256": "4925a14010df3aa1",
+   "stl_mm3": 23.7,
+   "solid_mm3": 23.7
+  },
+  "v12_oled_pcb.stl": {
+   "sha256": "1e99789c22324281",
+   "stl_mm3": 1848.9,
+   "solid_mm3": 1848.9
+  },
+  "v12_cam_body.stl": {
+   "sha256": "07fdd49ed55bfbdb",
+   "stl_mm3": 252.9,
+   "solid_mm3": 252.9
+  },
+  "v12_cam_lens.stl": {
+   "sha256": "027bca9f394c64db",
+   "stl_mm3": 6.1,
+   "solid_mm3": 6.1
+  },
+  "v12_xiao.stl": {
+   "sha256": "35edef69509d84c5",
+   "stl_mm3": 609.7,
+   "solid_mm3": 609.7
+  },
+  "v12_xiao_parts.stl": {
+   "sha256": "cfe8b41f55ab2782",
+   "stl_mm3": 642.1,
+   "solid_mm3": 642.1
+  },
+  "stl/torso_base.step": {
+   "sha256": "dd40a339f5019b0f"
+  },
+  "stl/electronics_deck.step": {
+   "sha256": "d25f6a46a381acfd"
+  }
+ },
+ "overlaps": [],
+ "n_overlaps": 0,
+ "skipped_pairs": [],
+ "touching": [],
+ "assembly_path_clear": true,
+ "assembly_path_mm3": [
+  [
+   0.5,
+   0
+  ],
+  [
+   1,
+   0
+  ],
+  [
+   2,
+   0
+  ],
+  [
+   3,
+   0
+  ],
+  [
+   5,
+   0
+  ],
+  [
+   10,
+   0
+  ],
+  [
+   20,
+   0
+  ],
+  [
+   35,
+   0
+  ],
+  [
+   50,
+   0
+  ],
+  [
+   70,
+   0
+  ],
+  [
+   90,
+   0
+  ],
+  [
+   110,
+   0
+  ]
+ ],
+ "checked_against": [
+  "torso base (exported)",
+  "deck (exported)",
+  "deck screw heads",
+  "tether fin",
+  "2S Li-ion 7.4 V 3000 mAh, RoaringT",
+  "battery leads: XT30 + balance plug",
+  "Raspberry Pi Zero 2 W (65 x 30)",
+  "Pi GPIO jumper plugs",
+  "Waveshare Bus Servo Adapter (A) (4",
+  "driver board plugs (servo bus, pow",
+  "Mini560 5 V buck converter (29 x 1",
+  "Mini560 solder joints + wire bends",
+  "Mini560 input solder joints + wire",
+  "BNO085 IMU (25.4 x 17.8)",
+  "IMU STEMMA QT plug",
+  "power switch (6 mm panel hole)"
+ ]
+}

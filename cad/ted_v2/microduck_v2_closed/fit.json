@@ -1,0 +1,903 @@
+{
+ "yaw": {
+  "holder": "torso_base",
+  "holder_depth_mm": 0.1,
+  "case_screws": [
+   {
+    "face": "out",
+    "x": 8.25,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.109,
+    "gap": -0.0,
+    "under": 2.15,
+    "thread": 3.85,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "out",
+    "x": 8.25,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.107,
+    "gap": -0.0,
+    "under": 2.15,
+    "thread": 3.85,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.0,
+    "gap": -0.0,
+    "under": 2.15,
+    "thread": 3.85,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.0,
+    "gap": -0.0,
+    "under": 2.15,
+    "thread": 3.85,
+    "blocked": false,
+    "ok": true
+   }
+  ],
+  "plates": {
+   "hip_yaw_bracket_left": {
+    "depth_mm": 0.0,
+    "holes": [
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     }
+    ]
+   }
+  }
+ },
+ "roll": {
+  "holder": "hip_yaw_bracket_left",
+  "holder_depth_mm": 0.15,
+  "case_screws": [
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.002,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.0,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "back",
+    "x": 32.75,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.05,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "back",
+    "x": 32.75,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.05,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   }
+  ],
+  "plates": {
+   "hip_roll_bracket_left": {
+    "depth_mm": 0.0,
+    "holes": [
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": 4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": -4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": 4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": -4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     }
+    ]
+   }
+  }
+ },
+ "pitch": {
+  "holder": "hip_roll_bracket_left",
+  "holder_depth_mm": 0.15,
+  "beside_not_on": [
+   {
+    "face": "out",
+    "x": 8.25,
+    "y": -10.25
+   },
+   {
+    "face": "back",
+    "x": 8.25,
+    "y": -10.25
+   }
+  ],
+  "case_screws": [
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.002,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.002,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "back",
+    "x": 32.75,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.05,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "back",
+    "x": 32.75,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.05,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   }
+  ],
+  "plates": {
+   "thigh_left": {
+    "depth_mm": 0.0,
+    "holes": [
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": 4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": -4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": 4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": -4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     }
+    ]
+   }
+  }
+ },
+ "knee": {
+  "holder": "thigh_left",
+  "holder_depth_mm": 0.15,
+  "case_screws": [
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.0,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.0,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "back",
+    "x": 32.75,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.05,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "back",
+    "x": 32.75,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.05,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   }
+  ],
+  "plates": {
+   "shin_left": {
+    "depth_mm": 0.0,
+    "holes": [
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": 4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": -4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": 4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": -4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     }
+    ]
+   }
+  }
+ },
+ "ankle": {
+  "holder": "shin_left",
+  "holder_depth_mm": 0.15,
+  "case_screws": [
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.0,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "out",
+    "x": 29.0,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.0,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "back",
+    "x": 32.75,
+    "y": 10.25,
+    "hole": true,
+    "off": 0.05,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   },
+   {
+    "face": "back",
+    "x": 32.75,
+    "y": -10.25,
+    "hole": true,
+    "off": 0.05,
+    "gap": -0.15,
+    "under": 2.15,
+    "thread": 4.0,
+    "blocked": false,
+    "ok": true
+   }
+  ],
+  "plates": {
+   "foot_left": {
+    "depth_mm": 0.0,
+    "holes": [
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": 4.95,
+      "off": 0.049,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": 4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "out",
+      "x": -4.95,
+      "y": -4.95,
+      "off": 0.049,
+      "gap": 0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": 4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": -4.95,
+      "y": 4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": 4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     },
+     {
+      "face": "back",
+      "x": -4.95,
+      "y": -4.95,
+      "off": 0.003,
+      "gap": -0.0,
+      "blocked": false,
+      "ok": true
+     }
+    ]
+   }
+  }
+ },
+ "horn_screw_heads": [
+  {
+   "servo": "roll",
+   "face": "out",
+   "x": 4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "roll",
+   "face": "out",
+   "x": -4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "roll",
+   "face": "out",
+   "x": 4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "roll",
+   "face": "out",
+   "x": -4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "roll",
+   "face": "back",
+   "x": 4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "roll",
+   "face": "back",
+   "x": -4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "roll",
+   "face": "back",
+   "x": 4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "roll",
+   "face": "back",
+   "x": -4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "pitch",
+   "face": "out",
+   "x": 4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "pitch",
+   "face": "out",
+   "x": -4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "pitch",
+   "face": "out",
+   "x": 4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "pitch",
+   "face": "out",
+   "x": -4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "pitch",
+   "face": "back",
+   "x": 4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "pitch",
+   "face": "back",
+   "x": -4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "pitch",
+   "face": "back",
+   "x": 4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "pitch",
+   "face": "back",
+   "x": -4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "knee",
+   "face": "out",
+   "x": 4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "knee",
+   "face": "out",
+   "x": -4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "knee",
+   "face": "out",
+   "x": 4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "knee",
+   "face": "out",
+   "x": -4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "knee",
+   "face": "back",
+   "x": 4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "knee",
+   "face": "back",
+   "x": -4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "knee",
+   "face": "back",
+   "x": 4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "knee",
+   "face": "back",
+   "x": -4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "ankle",
+   "face": "out",
+   "x": 4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "ankle",
+   "face": "out",
+   "x": -4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "ankle",
+   "face": "out",
+   "x": 4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "ankle",
+   "face": "out",
+   "x": -4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "ankle",
+   "face": "back",
+   "x": 4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "ankle",
+   "face": "back",
+   "x": -4.95,
+   "y": 4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "ankle",
+   "face": "back",
+   "x": 4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  },
+  {
+   "servo": "ankle",
+   "face": "back",
+   "x": -4.95,
+   "y": -4.95,
+   "plastic_mm3": {},
+   "ok": true
+  }
+ ],
+ "horn_screw_heads_swept": {},
+ "fails": 0
+}

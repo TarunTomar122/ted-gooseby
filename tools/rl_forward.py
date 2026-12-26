@@ -104,6 +104,14 @@ def load_policy(path):
         heading = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "duck_heading_v1"
         dance = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "dance_v1"
         taps = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "taps_v1"
+        v2 = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "v2_cpg_v1"
+        v2rl = "kind" in f.files and f["kind"].shape == () and str(f["kind"]) == "v2_rl_v1"
+    if v2rl:                                       # Ted V2's learned walk, all directions (26 Dec), see v2_rl.py
+        from v2_rl import V2RL
+        return V2RL(path)
+    if v2:                                         # Ted V2's first walk: searched gait + heading hold (26 Dec), see v2_walk.py
+        from v2_walk import V2Walk
+        return V2Walk(path)
     if taps:                                       # Excited Tippy-Taps emote: phase-locked tap cycle + reflexes (+ bounded residual) (19 Dec), see taps.py
         from taps import Taps
         return Taps(path)

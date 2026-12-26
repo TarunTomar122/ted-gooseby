@@ -3,20 +3,22 @@
 Uses MuJoCo's compiled model, so mesh vertices are already in each geom's frame (MuJoCo recentres meshes
 and folds the shift into geom_pos/geom_quat). Only visual geoms (group 2) are exported.
 
-    python tools/export_twin.py
+    python tools/export_twin.py                       V1: sim/biped.xml -> tools/twin
+    python tools/export_twin.py <biped.xml> <folder>  any other body, e.g. V2 -> tools/twin_v2
 """
 import json
+import sys
 from pathlib import Path
 
 import mujoco
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = Path(__file__).resolve().parent / "twin"
+OUT = Path(sys.argv[2]).resolve() if len(sys.argv) > 2 else Path(__file__).resolve().parent / "twin"
 
 
 def main():
-    m = mujoco.MjModel.from_xml_path(str(ROOT / "sim" / "biped.xml"))
+    m = mujoco.MjModel.from_xml_path(sys.argv[1] if len(sys.argv) > 1 else str(ROOT / "sim" / "biped.xml"))
     OUT.mkdir(exist_ok=True)
     blob, meshes = bytearray(), {}
 

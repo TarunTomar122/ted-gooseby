@@ -43,6 +43,9 @@ TORQUE_LIMIT = 300          # of 1000
 SPEED, ACC = 150, 10        # steps/s (~13 deg/s), gentle acceleration
 # Sim joint ranges (rad, sim/biped.xml), made symmetric because servo direction may be flipped, + 5 deg margin.
 SIM_RANGE = {"hip yaw": 0.4363, "hip roll": 0.6109, "hip pitch": 2.0071, "knee": 1.4835, "ankle": 1.0036}
+ROBOT = os.environ.get("TED_ROBOT", "v1")            # which body this is: "v1", or "v2" (assembled 26 Dec 2026)
+if ROBOT == "v2":
+    SIM_RANGE = {"hip yaw": 0.3491, "hip roll": 0.3840, "hip pitch": 1.7453, "knee": 1.4835, "ankle": 1.0036}
 IDS = list(range(1, 11))
 
 class MockPH:
@@ -370,7 +373,53 @@ def store_offsets():
     return out
 
 
+WAKE_TORQUE = 60            # of 1000
+
+
+def wake(ids):
+    """Switch loose motors on at 6 % torque, holding where they are, before they get more. On 26 Dec V2's motor 8 had goal =
+    present and still pushed at its limit until its power was cut: at 30 % that threw the leg 75 degrees. At 6 % it showed
+    full load within 0.1 s, before it moved. Returns "" or what is wrong; the motors it switched on are then loose again.
+    Call with the lock held."""
+    new, bad = {}, ""
+    for i in ids:
+        if i in goal:
+            continue
+        p = rd2(i, ADDR_POS)
+        if p is None:
+            bad = f"{label(i)} did not answer"
+            break
+        new[i] = p
+        for wr, a, v in ((wr2, ADDR_TORQUE_LIMIT, WAKE_TORQUE), (wr1, ADDR_ACC, ACC), (wr2, ADDR_SPEED, SPEED), (wr2, ADDR_GOAL, p)):
+            wr(i, a, v)
+        if rd2(i, ADDR_TORQUE_LIMIT) != WAKE_TORQUE or rd2(i, ADDR_GOAL) != p:
+            bad = f"{label(i)} did not take its settings"
+            break
+        wr1(i, ADDR_TORQUE, 1)
+    t = time.monotonic()
+    while new and not bad and time.monotonic() - t < 0.3:
+        for i, p in new.items():
+            load, now = rd2(i, ADDR_LOAD), rd2(i, ADDR_POS)
+            if load is not None and now is not None and (load & 0x3FF) >= 50 and abs(now - p) <= 8:
+                bad = f"{label(i)} pushes although it is told to stay. Hold Ted, switch his power off for 10 seconds, then on"
+                break
+        time.sleep(0.02)
+    for i in new:
+        if bad:
+            wr1(i, ADDR_TORQUE, 0)
+        else:
+            wr2(i, ADDR_TORQUE_LIMIT, TORQUE_LIMIT)
+            goal[i] = new[i]
+    if bad:
+        print("Not switched on:", bad)
+    return bad
+
+
 def hold(i):
+    if i not in goal:
+        bad = wake([i])
+        if bad:
+            raise MotorTrouble(bad)
     p = rd2(i, ADDR_POS)
     if p is None:
         return
@@ -469,6 +518,20 @@ def match(corr):
     CAL.with_name(f"{CAL.stem}.before-match-{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(CAL.read_text())
     bad = [m for m in (shift_zero(i, -signs[i] * d) for i, d in corr.items()) if m]
     return {"error": "; ".join(bad)} if bad else {"ok": True, "saved": len(corr)}
+
+
+def save_zero(ids):
+    """Jig or pins (19 Dec): Ted is held at true zero by a physical reference, motors loose. Make the pose right now the
+    zero of each joint in ids. Keeps the same backup as match(), so undo_match() puts it back. Never by eye."""
+    if goal:
+        return {"error": "Press Relax all first, then save."}
+    ids = [i for i in ids if i in IDS]
+    if not ids:
+        return {"error": "No joints given."}
+    CAL.with_name(f"{CAL.stem}.before-match-{time.strftime('%Y%m%d-%H%M%S')}.json").write_text(CAL.read_text())
+    for i in ids:
+        set_zero(i)
+    return {"ok": True, "saved": len(ids)}
 
 
 def undo_match():
@@ -585,10 +648,11 @@ def state():
 # ---- live 3D page -------------------------------------------------------------------------------
 SIM_JOINT = {1: "l_hip_yaw", 2: "l_hip_roll", 3: "l_hip_pitch", 4: "l_knee", 5: "l_ankle",
              6: "r_hip_yaw", 7: "r_hip_roll", 8: "r_hip_pitch", 9: "r_knee", 10: "r_ankle"}
-TWIN = Path(__file__).parent / "twin"
+TWIN = Path(__file__).parent / "twin"               # the page
+BODY = Path(__file__).parent / "twin_v2" if ROBOT == "v2" else TWIN      # the 3D body and joint ranges it shows
 SIM_LIMITS = {}                         # sim joint name -> (lo, hi) in degrees, from tools/twin/model.json
 try:
-    for b in json.loads((TWIN / "model.json").read_text())["bodies"]:
+    for b in json.loads((BODY / "model.json").read_text())["bodies"]:
         if b["joint"]:
             SIM_LIMITS[b["joint"]["name"]] = tuple(math.degrees(x) for x in b["joint"]["range"])
 except FileNotFoundError:
@@ -658,6 +722,12 @@ def ramp(targets, seconds, ok=lambda: True, me=None):
         if now[i] is None:                          # never guess: starting from 0 would make the leg jump
             return f"{label(i)} did not answer"
     start = {i: sim_deg(i, now[i]) for i in targets}
+    with lock:
+        if not owns(me, targets) or not ok():
+            return "the move was interrupted"
+        bad = wake(targets)
+    if bad:
+        return bad
     n = max(1, int(seconds / 0.05))
     for k in range(1, n + 1):
         a = k / n
@@ -681,7 +751,7 @@ def live():
     with steer_lock:                                # a token and the seq that belongs to it
         steer_check(STEER_FRESH)
         steer = {"steer_id": run.get("steer_id", ""), "steer_seq": run.get("steer_seq", 0)}
-    return {"t": time.time(), "mock": MOCK, "up": up if age < 0.5 else None, "gyro": g, "imu_yaw": mount_yaw, "imu_stats": imu and [imu.count, imu.errors, imu.restarts, imu.quiet, len(imu.rejects)], "imu_ready": mount_yaw is not None or MOCK,
+    return {"t": time.time(), "mock": MOCK, "robot": ROBOT, "getup": getup_file().exists(), "up": up if age < 0.5 else None, "gyro": g, "imu_yaw": mount_yaw, "imu_stats": imu and [imu.count, imu.errors, imu.restarts, imu.quiet, len(imu.rejects)], "imu_ready": mount_yaw is not None or MOCK,
             "run": {k: run.get(k) for k in ("on", "note", "hz", "volt", "cmd", "late", "policy")} | steer, "full_speed": motor_info["full_speed"], "can_undo": bool(backups()),
             "joints": [{"id": i, "bus": bus(i), "sign": signs[i], "joint": SIM_JOINT[i], "deg": sim_deg(i, p[i]), "held": i in goal,
                         "goal": sim_deg(i, goal.get(i))} for i in IDS]}
@@ -720,6 +790,7 @@ def policies():
         except (OSError, ValueError):
             pass
         out.append({"name": f.parent.name, "title": f.parent.name, "note": "", "order": 99, "vx": .08, "back": -.06, "wz": .6, **info})
+    out = [p for p in out if p.get("robot", "v1") == ROBOT]          # a V1 walk would throw V2 over, and the other way round
     return sorted(out, key=lambda p: (p["order"], p["name"]))
 
 
@@ -1337,7 +1408,9 @@ def policy_loop(seconds, name):
         except OSError as e:
             print("Could not save the run log:", e)
         if full and not fall and not fault and not unsure and not was_relaxed and not run["limp"]:
-            ramp({1: 0, 2: 0, 3: -31.5, 4: 63, 5: -31.5, 6: 0, 7: 0, 8: -31.5, 9: 63, 10: -31.5}, 1.0, lambda: not run["limp"])
+            rest = {i: math.degrees(P.default[i - 1]) for i in IDS} if ROBOT == "v2" else {
+                1: 0, 2: 0, 3: -31.5, 4: 63, 5: -31.5, 6: 0, 7: 0, 8: -31.5, 9: 63, 10: -31.5}
+            ramp(rest, 1.0, lambda: not run["limp"])
 
 
 # ---- experimental get-up (added 18 Dec 2026; opt-in from the page, never started by anything else) ----------------------
@@ -1350,6 +1423,7 @@ def policy_loop(seconds, name):
 GETUP_DIR = Path(__file__).parent / "getup"
 GETUP_LOAD_PCT, GETUP_LOAD_LEN = 80.0, 75          # % of full load, readings in a row (1.5 s at 50 Hz)
 GETUP_SPARE, GETUP_MAX = 3.0, 12.0                  # s after the motion's own length; s at most in all
+GETUP_MAX_V2 = 40.0                                 # V2's way up takes ~11 s (sit, kneel on one knee, stand, small catching steps) and he may try 3 times
 GETUP_REST = 30.0                                   # s between attempts, so hot motors can cool
 GETUP_UP_LEN = 50                                   # readings within 15 degrees of upright (1 s) to count as up
 getup_last = {"end": 0.0}
@@ -1358,12 +1432,21 @@ getup_last = {"end": 0.0}
 def getup_module():
     if str(GETUP_DIR) not in sys.path:
         sys.path.insert(0, str(GETUP_DIR))
+    if ROBOT == "v2":                               # V2 has its own learned get-up (26 Dec): getup_v2.py + getup_v2.npz
+        import getup_v2
+        return getup_v2
     import getup_ted
     return getup_ted
 
 
+def getup_file():
+    return GETUP_DIR / ("getup_v2.npz" if ROBOT == "v2" else "getup_ted.npz")
+
+
 def getup_check():
     """What the get-up would do now, from the balance sensor alone. Reads nothing from the motors."""
+    if not getup_file().exists():
+        return {"ok": False, "message": "No get-up is installed for this Ted. Help him up by hand."}
     try:
         gt = getup_module()
     except Exception as e:
@@ -1390,7 +1473,7 @@ def getup_loop(route):
     log, why, loose, refused, stood = [], "stopped", True, False, False
     info, hot, low = {"route": route}, [0] * 10, 0
     try:
-        G = getup_module().GetUp(GETUP_DIR / "getup_ted.npz")
+        G = getup_module().GetUp(getup_file())
         info["monitor"] = run["monitor"] = {"max_temp_c": {}}
         hot_run.clear()
         bad = monitor_refuses()
@@ -1424,7 +1507,7 @@ def getup_loop(route):
             why = f"did not start: Ted moved ({msg})"
             return
         G.start(route, last[0])
-        limit = min(GETUP_MAX, G.duration + GETUP_SPARE)
+        limit = min(GETUP_MAX_V2, G.max_time) if ROBOT == "v2" else min(GETUP_MAX, G.duration + GETUP_SPARE)
         info["limit_s"] = round(limit, 2)
         run["note"] = f"get-up from {msg}"
         t0 = nxt = time.perf_counter()
@@ -1467,7 +1550,7 @@ def getup_loop(route):
                     tgt = G.step(np.array(up), np.array(g), np.array(rs[0]), np.array(rs[1]))
                     send_targets(tgt)
                     log.append([time.perf_counter() - t0, *g, *up, *rs[0], *rs[1], *tgt, *loads, G.phase])
-            upk = upk + 1 if up[2] > math.cos(math.radians(15)) else 0
+            upk = upk + 1 if up[2] > math.cos(math.radians(15)) and getattr(G, "may_finish", True) else 0      # V2 also sits upright halfway
             if upk >= GETUP_UP_LEN:
                 why, stood, loose = f"he is up ({time.perf_counter() - t0:.1f} s)", True, False
                 break
@@ -1505,7 +1588,8 @@ def getup_loop(route):
             print("Could not save the get-up log:", e)
         if stood and not run["limp"]:               # up: posing speed again, then the walking crouch, as after a walk
             set_motion([i for i in IDS if i in goal], POLICY_TORQUE, ACC, SPEED, lambda: run["limp"])
-            ramp({1: 0, 2: 0, 3: -31.5, 4: 63, 5: -31.5, 6: 0, 7: 0, 8: -31.5, 9: 63, 10: -31.5}, 1.0, lambda: not run["limp"])
+            rest = [0, 0, -25.8, 51.6, -25.8] * 2 if ROBOT == "v2" else [0, 0, -31.5, 63, -31.5] * 2
+            ramp(dict(zip(range(1, 11), rest)), 1.0, lambda: not run["limp"])
 
 
 PAGE = (Path(__file__).parent / "calib_page.html").read_text()
@@ -1537,9 +1621,9 @@ class H(BaseHTTPRequestHandler):
         if self.path in ("/twin", "/twin/"):
             return self.send((TWIN / "twin.html").read_text(), "text/html; charset=utf-8")
         if self.path == "/twin/model.json":
-            return self.send((TWIN / "model.json").read_text())
-        if self.path == "/twin/mesh.bin":
-            body = (TWIN / "mesh.bin").read_bytes()
+            return self.send((BODY / "model.json").read_text())
+        if self.path.split("?")[0] == "/twin/mesh.bin":
+            body = (BODY / "mesh.bin").read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Length", str(len(body)))
@@ -1552,7 +1636,11 @@ class H(BaseHTTPRequestHandler):
         seen = halt                                 # before anything that can wait: see `halt`
         n = int(self.headers.get("Content-Length") or 0)
         req = json.loads(self.rfile.read(n) or b"{}")
-        self.send(self.dispatch_command(str(req.get("cmd")), req.get("id"), req, seen))
+        try:
+            res = self.dispatch_command(str(req.get("cmd")), req.get("id"), req, seen)
+        except MotorTrouble as e:                   # a motor that failed the check at switch-on
+            res = {"error": str(e)}
+        self.send(res)
 
     def dispatch_command(self, cmd, i, req, seen):
         global mount_yaw
@@ -1596,7 +1684,7 @@ class H(BaseHTTPRequestHandler):
                 return {"error": "Store offsets first."}
             if one:
                 me = claim([i])
-            elif cmd in ("hold_all", "store_offsets", "match", "undo_match", "set_motors"):
+            elif cmd in ("hold_all", "store_offsets", "match", "save_zero", "undo_match", "set_motors"):
                 claim()
             if cmd == "policy":
                 return self.start_policy(req)
@@ -1622,6 +1710,9 @@ class H(BaseHTTPRequestHandler):
             elif cmd == "hold":
                 hold(i)
             elif cmd == "hold_all":
+                bad = wake(IDS)
+                if bad:
+                    return {"error": bad}
                 for j in IDS:
                     hold(j)
             elif cmd == "nudge":
@@ -1639,6 +1730,8 @@ class H(BaseHTTPRequestHandler):
                 res = set_motors({int(k): v for k, v in req["found"].items()})
             elif cmd == "undo_match":
                 res = undo_match()
+            elif cmd == "save_zero":                # jig / pins: {"cmd": "save_zero", "ids": [1..10]}
+                res = save_zero([int(x) for x in req.get("ids", IDS)])
             elif cmd == "sign":
                 set_sign(i, req["sign"])
                 load_signs()

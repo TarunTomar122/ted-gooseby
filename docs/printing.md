@@ -50,3 +50,19 @@ The parts are already laid flat in the best direction, so don't let the slicer r
 ## Re-slicing
 
 If you change the design, run `cad/build_cad.py`, then `cad/build_leg2.py` (legs) or `cad/build_torso_print.py` (torso) to lay the new parts flat. `cad/print/slice_leg3.sh` and `cad/print/slice_torso1.sh` then slice them with the same settings through the Bambu Studio command line.
+
+## Ted V2
+
+V2 has the same motors and boards and all new printed parts. Every plate is sliced and ready for a 0.4 mm nozzle:
+
+| Parts | Bambu Lab P1S (`cad/ted_v2/print_v2/print_now/`) | Bambu Lab P2S (`cad/ted_v2/print_v2/p2s/`) |
+|---|---|---|
+| Head shell | `1_WHITE_head_shell`, 4 h 49 min | |
+| Thighs | `2_WHITE_thigh_left` and `3_WHITE_thigh_right`, 1 h 43 min each | |
+| Feet | `4_ORANGE_feet`, 2 h 31 min | `4_ORANGE_feet_P2S`, 2 h 11 min |
+| Face panel | `5_BLACK_face_panel`, 22 min | `5_BLACK_face_panel_P2S`, 21 min |
+| Soles, in soft TPU | | `6_TPU_soles_P2S`, 2 h 25 min |
+| Hips and shins | `7_WHITE_hips_shins_P1S`, 5 h 41 min | `7_WHITE_hips_P2S`, 4 h 21 min, and `8_WHITE_shins_P2S`, 1 h 8 min |
+| Torso base and deck | `8_WHITE_torso_deck_P1S`, 3 h 46 min | `9_WHITE_torso_P2S`, 3 h 17 min |
+
+For another printer, slice the files in `cad/ted_v2/microduck_v2_closed/print/` and `cad/head_v10/print/`. They already lie in the right direction. The build order and the zero pins are in the [V2 design notes](../cad/ted_v2/microduck_v2_closed/README.md).

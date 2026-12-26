@@ -1,0 +1,92 @@
+<mujoco model="ted_v2_microduck_closed_legs">
+  
+  <compiler angle="radian" meshdir="meshes" />
+  
+  <option timestep="0.004" integrator="implicitfast" iterations="5" ls_iterations="8">
+    <flag eulerdamp="disable" />
+  </option>
+  <default>
+    <default class="sts3215">
+      <joint damping="0.62" frictionloss="0.052" armature="0.026" />
+      <position kp="17.0" kv="0" forcerange="-3.5 3.5" />
+    </default>
+    <default class="backlash">
+      <joint damping="0.01" frictionloss="0" armature="0.01" limited="true" range="-0.008727 0.008727" />
+    </default>
+    <default class="vis"><geom contype="0" conaffinity="0" group="2" /></default>
+    <default class="col"><geom contype="1" conaffinity="0" group="3" mass="0" rgba=".9 .3 .3 .4" /></default>
+  </default>
+  <worldbody>
+    <light pos="0.4 0.3 1.5" dir="-0.3 -0.2 -1" directional="true" diffuse=".55 .55 .55" castshadow="true" />
+    <geom name="floor" type="plane" size="4 4 .01" contype="0" conaffinity="1" friction="0.8 0.02 0.002" />
+    <body name="torso" pos="0 0 0.1845">
+      <freejoint name="root" />
+      <inertial pos="-0.020392136 -0.002467606 0.039820106" quat="0.81052467 0.49475156 0.23498896 -0.20748696" mass="0.53362" diaginertia="0.00095317386 0.00083200121 0.00071168416" /><site name="imu" pos="0.0 0 0.0387" />
+            <body name="l_hip_yaw_link" pos="0.00000 0.02100 0.00000">
+        <inertial pos="0.00020478342 0.00055743027 -0.026116025" quat="0.68295636 0.060582221 0.099037743 0.721174" mass="0.06495" diaginertia="2.0705991e-05 1.591896e-05 1.1127646e-05" /><joint name="l_hip_yaw" axis="0 0 1" range="-0.3491 0.3491" class="sts3215" />
+        <body name="l_hip_roll_link" pos="0.00000 0.00000 -0.04060">
+          <inertial pos="-0.013839906 0.033701998 -0.0080154613" quat="0.32736692 0.66481706 -0.25209234 0.62233321" mass="0.08119" diaginertia="3.4295006e-05 2.6074673e-05 1.8707904e-05" /><joint name="l_hip_roll" axis="1 0 0" range="-0.3840 0.3840" class="sts3215" />
+          <body name="l_thigh" pos="0.00000 0.03850 -0.00950">
+            <inertial pos="0.00054244747 0.0026295364 -0.037080256" quat="0.98164558 -0.1875145 0.028940998 0.019305148" mass="0.08207" diaginertia="4.4469522e-05 3.6434706e-05 1.8093757e-05" /><joint name="l_hip_pitch" axis="0 1 0" range="-1.7453 0.2618" class="sts3215" />
+            <body name="l_shin" pos="0.00000 0.00000 -0.05800">
+              <inertial pos="3.7227081e-05 -0.0004131203 -0.038681939" quat="0.99964799 -0.026192372 0.0032536113 0.0026947676" mass="0.06513" diaginertia="2.5447698e-05 2.0814433e-05 1.0773167e-05" /><joint name="l_knee" axis="0 1 0" range="-0.1745 1.4835" class="sts3215" />
+              <body name="l_foot" pos="0.00000 0.00000 -0.05500">
+                <inertial pos="-0.0013869402 -0.0042211808 -0.011538702" quat="0.0065837548 0.70589605 0.006003317 0.7082594" mass="0.04831" diaginertia="3.8791162e-05 3.2162512e-05 1.2443584e-05" /><joint name="l_ankle" axis="0 1 0" range="-0.9599 1.0036" class="sts3215" />
+                <geom name="l_foot_col" type="box" size="0.0500 0.0251 0.0010" pos="-0.0015 -0.0059 -0.0204" class="col" contype="1" conaffinity="0" friction="0.4 0.02 0.002" condim="4" />
+                
+                <site name="l_foot_site" pos="-0.0015 -0.0059 -0.0214" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+      <body name="r_hip_yaw_link" pos="0.00000 -0.02100 0.00000">
+        <inertial pos="0.00020478342 -0.00055743027 -0.026116025" quat="0.721174 0.099037743 0.060582221 0.68295636" mass="0.06495" diaginertia="2.0705991e-05 1.591896e-05 1.1127646e-05" /><joint name="r_hip_yaw" axis="0 0 1" range="-0.3491 0.3491" class="sts3215" />
+        <body name="r_hip_roll_link" pos="0.00000 0.00000 -0.04060">
+          <inertial pos="-0.013839906 -0.033701998 -0.0080154613" quat="0.66481706 0.32736692 -0.62233321 0.25209234" mass="0.08119" diaginertia="3.4295006e-05 2.6074673e-05 1.8707904e-05" /><joint name="r_hip_roll" axis="1 0 0" range="-0.3840 0.3840" class="sts3215" />
+          <body name="r_thigh" pos="0.00000 -0.03850 -0.00950">
+            <inertial pos="0.00054244747 -0.0026295364 -0.037080256" quat="0.98164558 0.1875145 0.028940998 -0.019305148" mass="0.08207" diaginertia="4.4469522e-05 3.6434706e-05 1.8093757e-05" /><joint name="r_hip_pitch" axis="0 1 0" range="-1.7453 0.2618" class="sts3215" />
+            <body name="r_shin" pos="0.00000 0.00000 -0.05800">
+              <inertial pos="3.7227081e-05 0.0004131203 -0.038681939" quat="0.99964799 0.026192372 0.0032536113 -0.0026947676" mass="0.06513" diaginertia="2.5447698e-05 2.0814433e-05 1.0773167e-05" /><joint name="r_knee" axis="0 1 0" range="-0.1745 1.4835" class="sts3215" />
+              <body name="r_foot" pos="0.00000 0.00000 -0.05500">
+                <inertial pos="-0.0013869402 0.0042211808 -0.011538702" quat="-0.0065837548 0.70589605 -0.006003317 0.7082594" mass="0.04831" diaginertia="3.8791162e-05 3.2162512e-05 1.2443584e-05" /><joint name="r_ankle" axis="0 1 0" range="-0.9599 1.0036" class="sts3215" />
+                <geom name="r_foot_col" type="box" size="0.0500 0.0251 0.0010" pos="-0.0015 0.0059 -0.0204" class="col" contype="1" conaffinity="0" friction="0.4 0.02 0.002" condim="4" />
+                
+                <site name="r_foot_site" pos="-0.0015 0.0059 -0.0214" />
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+  <actuator>
+    <position name="l_hip_yaw" joint="l_hip_yaw" class="sts3215" inheritrange="1" />
+    <position name="l_hip_roll" joint="l_hip_roll" class="sts3215" inheritrange="1" />
+    <position name="l_hip_pitch" joint="l_hip_pitch" class="sts3215" inheritrange="1" />
+    <position name="l_knee" joint="l_knee" class="sts3215" inheritrange="1" />
+    <position name="l_ankle" joint="l_ankle" class="sts3215" inheritrange="1" />
+    <position name="r_hip_yaw" joint="r_hip_yaw" class="sts3215" inheritrange="1" />
+    <position name="r_hip_roll" joint="r_hip_roll" class="sts3215" inheritrange="1" />
+    <position name="r_hip_pitch" joint="r_hip_pitch" class="sts3215" inheritrange="1" />
+    <position name="r_knee" joint="r_knee" class="sts3215" inheritrange="1" />
+    <position name="r_ankle" joint="r_ankle" class="sts3215" inheritrange="1" />
+  </actuator>
+  <sensor>
+    <gyro site="imu" name="gyro" />
+    <accelerometer site="imu" name="accelerometer" />
+    <velocimeter site="imu" name="local_linvel" />
+    <framezaxis objtype="site" objname="imu" name="upvector" />
+    <framequat objtype="site" objname="imu" name="orientation" />
+    <framepos objtype="site" objname="imu" name="position" />
+    <framelinvel objtype="site" objname="imu" name="global_linvel" />
+    <frameangvel objtype="site" objname="imu" name="global_angvel" />
+    <framepos objtype="site" objname="l_foot_site" name="l_foot_pos" />
+    <framepos objtype="site" objname="r_foot_site" name="r_foot_pos" />
+    <framelinvel objtype="site" objname="l_foot_site" name="l_foot_global_linvel" />
+    <framelinvel objtype="site" objname="r_foot_site" name="r_foot_global_linvel" />
+  </sensor>
+  <keyframe>
+    <key name="home" qpos="0.00000 0.00000 0.16784 1.00000 0.00000 0.00000 0.00000 0.00000 0.00000 -0.55000 1.10000 -0.55000 0.00000 0.00000 -0.55000 1.10000 -0.55000" />
+  </keyframe>
+</mujoco>

@@ -7,6 +7,9 @@ Trained commands are only stand (0, 0, 0) and forward (0.10, 0, 0). Anything els
 stand command instead and `blocked` counts it. Non-finite sensor input, or a non-finite network output, keeps the
 last sent target (no history update) and is counted in `held`. Every target is finite, joint-limited and slew-limited.
 """
+import json
+from pathlib import Path
+
 import numpy as np
 
 KIND = "duck_history_v1"
@@ -72,6 +75,17 @@ class DuckHistory:
         self.default, self.lo, self.hi = default, lo, hi
         self.dt, self.vmax = round(dt, 6), round(vmax, 6)   # plain floats 0.02 and 5.2, as actor.py DT/VMAX
         self.blocked = self.held = self.steps = 0
+        # opt-in (19 Dec, E3): info.json "heading": {"keep": true, "gain": 2}. keep = the heading memory keeps counting while
+        # standing and is not cleared by a key release (shown to the net only while walking); gain = how strongly the net
+        # sees it. Sim stop-go test: average turn 15.4 -> 7.0 deg. Without the key nothing changes (D1 and the others).
+        h = {}
+        try:
+            h = json.loads((Path(path).parent / "info.json").read_text()).get("heading") or {}
+        except (OSError, ValueError, AttributeError, TypeError):   # TypeError: D1+R10 passes an in-memory file
+            pass
+        self.keep = bool(h.get("keep", False))
+        self.gain = float(h.get("gain", 1.0)) if np.isfinite(float(h.get("gain", 1.0))) else 1.0
+        self.gain = min(max(self.gain, 0.0), 4.0)
         self.reset()
 
     def reset(self, q=None):
@@ -80,7 +94,7 @@ class DuckHistory:
             if not np.isfinite(q).all():
                 raise ValueError("reset q is not finite")
         self.sent = np.array(self.default if q is None else q, np.float32)
-        self.buf = None; self.herr = 0.
+        self.buf = None; self.herr = 0.; self.H = 0.
         self.x = np.zeros(DIM, np.float32); self.mu = self.sent.copy()
 
     def command(self, cmd):
@@ -95,12 +109,17 @@ class DuckHistory:
 
     def frame(self, gyro, gravity, cmd, q, qd):
         cmd = np.asarray(cmd, np.float32); gyro = np.asarray(gyro, np.float32); up = -np.asarray(gravity, np.float32)
-        if np.abs(cmd).sum() < 1e-6: self.herr = 0.
+        if self.keep:
+            rate = float((gyro[1] * up[1] + gyro[2] * up[2]) / max(1. - up[0] ** 2, .1))
+            self.H = float(np.clip(self.H + (cmd[2] - rate) * self.dt, -.6, .6))
+            self.herr = self.H if np.abs(cmd).sum() >= 1e-6 else 0.
+        elif np.abs(cmd).sum() < 1e-6: self.herr = 0.
         else:
             rate = float((gyro[1] * up[1] + gyro[2] * up[2]) / max(1. - up[0] ** 2, .1))
             self.herr = float(np.clip(self.herr + (cmd[2] - rate) * self.dt, -.6, .6))
+        seen = float(np.clip(self.herr * self.gain, -.6, .6)) if self.keep or self.gain != 1.0 else self.herr
         return np.concatenate([gyro, gravity, cmd, np.asarray(q, np.float32) - self.default, np.asarray(qd, np.float32) * VEL,
-                               self.sent - self.default, [self.herr]]).astype(np.float32)
+                               self.sent - self.default, [seen]]).astype(np.float32)
 
     def step(self, gyro, gravity, cmd, q, qd):
         self.steps += 1

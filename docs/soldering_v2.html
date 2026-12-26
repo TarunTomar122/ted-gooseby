@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ted soldering plan</title>
+<style>
+:root{--bg:#f7f5f0;--card:#fff;--ink:#1d1d1f;--mute:#6b6b70;--line:#d9d6cf;--box:#fbfaf7;
+  --solder:#e8710a;--red:#d93025;--blk:#3c3c40;--sig:#1a73e8;--done:#9aa0a6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17171a;--card:#212125;--ink:#ececef;--mute:#a0a0a8;--line:#3a3a40;--box:#2a2a2f;--blk:#c8c8cc;--sig:#6ea8fe;--done:#6b6f75}}
+:root[data-theme="dark"]{--bg:#17171a;--card:#212125;--ink:#ececef;--mute:#a0a0a8;--line:#3a3a40;--box:#2a2a2f;--blk:#c8c8cc;--sig:#6ea8fe;--done:#6b6f75}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1060px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:24px;margin:0 0 4px}
+.sub{color:var(--mute);margin:0 0 20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px}
+h2{font-size:17px;margin:0 0 12px}
+svg{width:100%;height:auto;display:block}
+.legend svg{width:16px;height:16px;display:inline-block}
+svg text{fill:var(--ink);font-family:inherit}
+.panel{fill:none;stroke:var(--line);stroke-width:2;stroke-dasharray:6 5}
+.plabel{font-size:13px;font-weight:700;letter-spacing:.08em;fill:var(--mute)}
+.b{fill:var(--box);stroke:var(--ink);stroke-width:1.5}
+.bd{fill:var(--box);stroke:var(--done);stroke-width:1.5;stroke-dasharray:4 3}
+.t{font-size:15px;font-weight:650}
+.s{font-size:12px;fill:var(--mute)}
+.pin{font-size:12.5px;font-family:ui-monospace,Menlo,monospace}
+.w-sig{stroke:var(--sig);stroke-width:5;fill:none}
+.w-red{stroke:var(--red);stroke-width:4;fill:none}
+.w-blk{stroke:var(--blk);stroke-width:4;fill:none}
+.w-dash{stroke:var(--mute);stroke-width:2.5;fill:none;stroke-dasharray:7 6}
+.dot{fill:var(--solder);stroke:var(--card);stroke-width:2}
+.legend{display:flex;flex-wrap:wrap;gap:18px;color:var(--mute);font-size:13px;margin-top:10px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:22px;height:0;border-top:4px solid}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+ol,ul{margin:0;padding-left:20px}
+li{margin:6px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:600}
+code{font-family:ui-monospace,Menlo,monospace;font-size:13px}
+.min{color:var(--solder);font-weight:650;white-space:nowrap}
+.warn{border-left:4px solid var(--solder);padding-left:12px}
+</style>
+</head>
+<body>
+<main>
+<h1>Ted V2 soldering plan</h1>
+<p class="sub">New work only. The XT30 plug, the buck converter and the Pi wiring are already soldered on real Ted. Total is about 1 h 40 min, and 27 joints.</p>
+
+<div class="card">
+<h2>Wiring diagram</h2>
+<svg viewBox="0 0 1000 700" role="img" aria-label="Ted head and torso wiring with solder joints marked">
+  <!-- HEAD -->
+  <rect class="panel" x="10" y="10" width="980" height="410" rx="14"/>
+  <text class="plabel" x="28" y="36">HEAD</text>
+
+  <rect class="b" x="40" y="70" width="190" height="110" rx="10"/>
+  <text class="t" x="56" y="98">Left eye</text>
+  <text class="s" x="56" y="116">0.96" OLED, address 0x3C</text>
+  <text class="s" x="56" y="134">4 wires</text>
+
+  <rect class="b" x="40" y="260" width="190" height="110" rx="10"/>
+  <text class="t" x="56" y="288">Right eye</text>
+  <text class="s" x="56" y="306">0.96" OLED, address 0x3C</text>
+  <text class="s" x="56" y="324">4 wires</text>
+
+  <rect class="b" x="400" y="80" width="200" height="270" rx="10"/>
+  <text class="t" x="416" y="108">XIAO ESP32-S3</text>
+  <text class="s" x="416" y="126">Sense (camera + mic built in)</text>
+  <text class="pin" x="416" y="164">D4 D5 ← left eye</text>
+  <text class="pin" x="416" y="184">D0 D1 ← right eye</text>
+  <text class="pin" x="416" y="204">D8 D9 D10 → amp</text>
+  <text class="pin" x="416" y="234">3V3 → both eyes</text>
+  <text class="pin" x="416" y="254">5V  → amp</text>
+  <text class="pin" x="416" y="274">GND → all three</text>
+  <text class="s" x="416" y="306">GND has 3 wires, 3V3 has 2:</text>
+  <text class="s" x="416" y="322">splice each into one pigtail</text>
+  <text class="s" x="416" y="338">first, then one wire per pad</text>
+
+  <rect class="b" x="770" y="70" width="190" height="120" rx="10"/>
+  <text class="t" x="786" y="98">Amp</text>
+  <text class="s" x="786" y="116">MAX98357A board</text>
+  <text class="s" x="786" y="134">5 wires + header</text>
+
+  <rect class="b" x="770" y="280" width="190" height="90" rx="10"/>
+  <text class="t" x="786" y="308">Speaker</text>
+  <text class="s" x="786" y="326">CQRobot 8 Ω 2 W</text>
+  <text class="s" x="786" y="344">cut the plug, strip ends</text>
+
+  <!-- left eye bundle -->
+  <path class="w-sig" d="M230 125 H400"/>
+  <circle class="dot" cx="230" cy="125" r="7"/><circle class="dot" cx="400" cy="125" r="7"/>
+  <text class="pin" x="246" y="150">SDA → D4</text>
+  <text class="pin" x="246" y="166">SCL → D5</text>
+  <text class="pin" x="246" y="182">VCC → 3V3</text>
+  <text class="pin" x="246" y="198">GND → GND</text>
+
+  <!-- right eye bundle -->
+  <path class="w-sig" d="M230 315 H400"/>
+  <circle class="dot" cx="230" cy="315" r="7"/><circle class="dot" cx="400" cy="315" r="7"/>
+  <text class="pin" x="246" y="246">SDA → D0</text>
+  <text class="pin" x="246" y="262">SCL → D1</text>
+  <text class="pin" x="246" y="278">VCC → 3V3</text>
+  <text class="pin" x="246" y="294">GND → GND</text>
+
+  <!-- amp bundle -->
+  <path class="w-sig" d="M600 130 H770"/>
+  <circle class="dot" cx="600" cy="130" r="7"/><circle class="dot" cx="770" cy="130" r="7"/>
+  <text class="pin" x="614" y="156">BCLK → D8</text>
+  <text class="pin" x="614" y="172">LRC  → D9</text>
+  <text class="pin" x="614" y="188">DIN  → D10</text>
+  <text class="pin" x="614" y="204">VIN  → 5V</text>
+  <text class="pin" x="614" y="220">GND  → GND</text>
+
+  <!-- speaker to amp terminal -->
+  <path class="w-dash" d="M865 280 V190"/>
+  <text class="s" x="855" y="240" text-anchor="end">screw terminal,</text>
+  <text class="s" x="855" y="256" text-anchor="end">no solder</text>
+
+  <!-- XIAO to Pi -->
+  <path class="w-dash" d="M500 350 V480"/>
+  <text class="s" x="512" y="400">USB-C cable to the Pi's USB data port</text>
+  <text class="s" x="512" y="416">power + commands, no solder</text>
+
+  <!-- TORSO -->
+  <rect class="panel" x="10" y="440" width="980" height="250" rx="14"/>
+  <text class="plabel" x="28" y="466">TORSO</text>
+
+  <rect class="bd" x="400" y="480" width="200" height="80" rx="10"/>
+  <text class="t" x="416" y="508">Pi Zero 2 W</text>
+  <text class="s" x="416" y="526">already wired</text>
+
+  <rect class="bd" x="40" y="570" width="170" height="80" rx="10"/>
+  <text class="t" x="56" y="598">Battery 2S</text>
+  <text class="s" x="56" y="616">XT30 already on</text>
+
+  <rect class="b" x="335" y="585" width="140" height="56" rx="10"/>
+  <text class="t" x="351" y="610">New toggle</text>
+  <text class="s" x="351" y="628">6 A, prewired</text>
+
+  <rect class="bd" x="720" y="570" width="200" height="80" rx="10"/>
+  <text class="t" x="736" y="598">Servo board</text>
+  <text class="s" x="736" y="616">power in (+ / −)</text>
+
+  <path class="w-red" d="M210 600 H335"/>
+  <path class="w-red" d="M475 600 H720"/>
+  <circle class="dot" cx="272" cy="600" r="7"/><circle class="dot" cx="600" cy="600" r="7"/>
+  <text class="s" x="230" y="584">splice</text>
+  <text class="s" x="580" y="584">splice</text>
+  <path class="w-blk" d="M125 650 V676 H820 V650"/>
+  <text class="s" x="440" y="670">black wire stays as it is</text>
+</svg>
+<div class="legend">
+  <span><svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="#e8710a"/></svg>solder joint (each dot is one end of a bundle)</span>
+  <span><i class="sw" style="border-color:var(--sig)"></i>thin signal wire, 26–28 AWG</span>
+  <span><i class="sw" style="border-color:var(--red)"></i>battery +, 18 AWG</span>
+  <span><i class="sw" style="border-style:dashed;border-color:var(--mute)"></i>plug or screw, no solder</span>
+</div>
+</div>
+
+<div class="grid">
+<div class="card">
+<h2>Order of work</h2>
+<ol>
+  <li><b>Switch swap.</b> Cut the old slide switch out of the red wire. Splice the new switch's 2 leads in, then heatshrink both joints. Check with a meter: 7–8.4 V on, 0 V off. <span class="min">15 min</span></li>
+  <li><b>Eyes.</b> Clip each OLED's 4 header pins to about 1 mm and solder a wire to each stub. Keep the iron away from the glass. Cut each wire to length with 2 cm of slack. <span class="min">25 min</span></li>
+  <li><b>Amp.</b> If the green screw terminal came loose, solder it on (2 pins). Then solder 5 wires: BCLK, LRC, DIN, VIN, GND. Leave GAIN and SD unconnected. <span class="min">15 min</span></li>
+  <li><b>XIAO.</b> Make the GND pigtail (3 wires into 1) and the 3V3 pigtail (2 into 1), then solder 10 pads: D0, D1, D4, D5, D8, D9, D10, 3V3, 5V and GND. <span class="min">30 min</span></li>
+  <li><b>Test before closing the head.</b> Plug the XIAO into a laptop and flash a test sketch that shows a frame on each eye and plays a beep. <span class="min">15 min</span></li>
+</ol>
+</div>
+
+<div class="card">
+<h2>Get these ready</h2>
+<ul>
+  <li>Soldering iron, solder, and flux (the eye stubs need it).</li>
+  <li><b>26–28 AWG silicone wire</b> in 4 colours (red, black and two others), about 1 m total.</li>
+  <li><b>Heatshrink:</b> 2–3 mm for the signal joints and pigtails, 5 mm for the switch splices.</li>
+  <li>Flush cutters, wire strippers, helping hands, Kapton tape to hold wires.</li>
+  <li>A multimeter for the switch check, and a short <b>USB-C to micro-USB</b> cable (XIAO to Pi Zero).</li>
+</ul>
+</div>
+</div>
+
+<div class="card">
+<h2>Pin table (for the code)</h2>
+<table>
+<tr><th>Part</th><th>Pin</th><th>XIAO pad</th><th>GPIO</th><th>Bus</th></tr>
+<tr><td>Left eye</td><td>SDA / SCL</td><td>D4 / D5</td><td>5 / 6</td><td><code>Wire</code>, 400 kHz</td></tr>
+<tr><td>Right eye</td><td>SDA / SCL</td><td>D0 / D1</td><td>1 / 2</td><td><code>Wire1</code>, 400 kHz</td></tr>
+<tr><td>Both eyes</td><td>VCC / GND</td><td>3V3 / GND</td><td>–</td><td>–</td></tr>
+<tr><td>Amp</td><td>BCLK / LRC / DIN</td><td>D8 / D9 / D10</td><td>7 / 8 / 9</td><td>I2S out</td></tr>
+<tr><td>Amp</td><td>VIN / GND</td><td>5V / GND</td><td>–</td><td>–</td></tr>
+<tr><td>Mic</td><td>built in</td><td>–</td><td>42 (CLK) / 41 (DATA)</td><td>PDM in</td></tr>
+</table>
+</div>
+
+<div class="card warn">
+<h2>Three things not to do</h2>
+<ol>
+  <li>Don't power the amp from 3V3. It goes on 5V, or it will brown out the XIAO when it gets loud.</li>
+  <li>Don't put a microSD card in the camera board. D8–D10 are the SD card pins, and the amp uses them now.</li>
+  <li>Don't use D6/D7 for anything audio. D6 prints boot messages at power-on, which would come out of the speaker as noise.</li>
+</ol>
+</div>
+</main>
+</body>
+</html>

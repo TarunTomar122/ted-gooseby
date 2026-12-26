@@ -184,3 +184,16 @@ Then voice: say "bow", "be sad", "do a happy dance" or "look curious" and he swi
 
 **Lesson:** a robot that stands still is not automatically a robot that stands well. Measure it like any other motion.
 
+## 26 Dec: Ted V2 stands up, walks and says hello
+
+![Ted V2 walking on his first day](images/ted_v2_walk.gif)
+
+The new legs are on: hips closer together, closed shells instead of open plates, longer soles, the same ten motors. V2 weighs about 1.2 kg.
+
+Two walks found by a search came first, just to see how the real V2 moves. We recorded both and looked for virtual bodies that make the same mistakes. Then a network practised on those bodies for 200 million steps. It adds its corrections to the searched stepping pattern, and its left side is an exact mirror of its right. In the twin it never fell in 40 tries of any command. On the real floor it walked for 2 minutes without a fall.
+
+The tricks came almost for free. Spin, moonwalk, wiggle and donut are short scripts that steer the same walk. The emotes were redone for V2's body, and toe taps are now possible. The best one is **Hello**: 20 steps, a bow, then toe taps ([video](media/ted_v2_hello.mp4)). Nine of the eleven tricks ran for real the same day, and none of them made him fall.
+
+Getting up was the hard part. Plain trial and error stood him up 0 times out of 80. Then a search that remembers every pose it reaches found quick ways up, but it had cheated: it used glitches in the simulator to fly. With an energy check it got honest, and the way up went through a kneel on one knee. Then it turned out his feet passed through each other on the way, so we searched once more with legs that really collide. A network now follows that path and corrects it. It works for 153 of 160 falls in a second simulator. Weak motors hurt it the most: 43 out of 60. The real V2 has not tried it yet.
+
+**Lesson:** a search will use every hole in the simulator. Check the energy, check the collisions, and test the result in a different simulator before believing it.

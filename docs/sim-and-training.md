@@ -81,6 +81,44 @@ To watch a policy drive a fixed route (stand, forward, turn, backward):
 JAX_PLATFORMS=cpu ../.venv/bin/python -m playground.biped.render_progress runs/walk_r4b ckpts=../../policies/walk_r4b/params.pkl walk.mp4
 ```
 
+## Ted V2: the walk, the tricks and the get-up
+
+V2 does not use the fork above. Its training is a small set of scripts in [`train/ted2/`](../train/ted2/), and its twin is [`cad/ted_v2/microduck_v2_closed/sim/`](../cad/ted_v2/microduck_v2_closed/sim/).
+
+| Script | What it does |
+|---|---|
+| `env.py`, `run.py` | The walk: MJX and PPO. The network adds to a searched stepping pattern and is mirrored left to right. |
+| `gsearch.py`, `lunge.py`, `explore.py`, `pick.py` | The way up: find the kneel, search a path through it, pick the one that survives changed bodies best |
+| `getup_track.py`, `run_track.py` | Train a network to follow that path and correct it |
+| `export.py`, `package.py` | Turn a checkpoint into the files Ted runs, including the scripted tricks |
+| `exam.py`, `tough.py`, `mash.py`, `getup_exam.py` | The exams, in a second simulator with the fitted servo model |
+
+The virtual bodies are drawn around the ones that reproduce two recorded walks of the real V2. `reports/v2walk_1226/posterior.py` found them and `posterior.json` keeps them.
+
+To repeat the walk exam, build the servo model once, then run it:
+
+```bash
+python -m venv .venv && .venv/bin/pip install -r requirements.txt
+cd reports/v2walk_1219
+MJ=$(../../.venv/bin/python -c "import mujoco, os; print(os.path.dirname(mujoco.__file__))")
+cc -O3 -shared -fPIC -undefined dynamic_lookup -I"$MJ/include" -o servo.dylib servo.c      # Mac; on Linux leave out "-undefined dynamic_lookup"
+../../.venv/bin/python variants.py make
+cd ../../train/ted2
+../../.venv/bin/python exam.py ../../policies/v2_walk/policy.npz 40
+../../.venv/bin/python getup_exam.py ../../tools/getup/getup_v2.npz 160
+```
+
+`go.sbatch` is the Slurm job for a cluster with four RTX 2080 Ti cards. Checkpoints go to `runs/`, which is not in the repo.
+
+| Exam | Result |
+|---|---|
+| Walk, 40 bodies per command | 0 falls. 6.6 cm/s forward, 4.5 cm/s back, 34° a second turning, heading off by 1 to 2°, feet lifted 16 mm |
+| Walk with random button mashing and shoves | 2 falls in 60 |
+| Get-up, 40 falls each | Front 39, back 40, left 38, right 36 |
+| Get-up with weak motors | 43 of 60 |
+
+The walk and nine tricks have run on the real V2. The get-up has not yet.
+
 ## Before it walks for real
 
 1. Measure the real servos' response and update the twin if they differ from Open Duck's numbers.

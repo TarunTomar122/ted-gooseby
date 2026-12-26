@@ -1,0 +1,9 @@
+{
+ "title": "V2 First Walk (26 Dec)",
+ "note": "First walk for Ted V2. Slow, about 4-5 cm a second. Forward and turning only. Hand-searched, walked for real on 26 Dec; V2 Walk is better.",
+ "order": -100,
+ "vx": 0.05,
+ "back": 0,
+ "wz": 0.3,
+ "robot": "v2"
+}

@@ -1,0 +1,9 @@
+{
+ "title": "Trick: Backwards Donut",
+ "note": "Walks one circle backwards by himself, about 11 s, then he stands. The string must be able to turn with him. Made from the V2 Walk, checked in simulation only (26 Dec). Keep the string on the first time.",
+ "order": -7.3,
+ "vx": 0,
+ "back": 0,
+ "wz": 0,
+ "robot": "v2"
+}

@@ -1,0 +1,9 @@
+{
+ "title": "V2 Walk (learned, 26 Dec)",
+ "note": "Learned with practice on many slightly different bodies. Forward, back and turns both ways, head up. About 6 cm a second. Walked 2 minutes for real on 26 Dec without a fall.",
+ "order": -300,
+ "vx": 0.08,
+ "back": -0.05,
+ "wz": 0.6,
+ "robot": "v2"
+}

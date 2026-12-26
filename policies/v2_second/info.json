@@ -1,0 +1,9 @@
+{
+ "title": "V2 Second Walk (26 Dec)",
+ "note": "Made for how V2 really moved today: should lift both feet about 13 mm. About 5 cm a second. Forward and turning only. Hand-searched, walked for real on 26 Dec; V2 Walk is better.",
+ "order": -200,
+ "vx": 0.05,
+ "back": 0,
+ "wz": 0.3,
+ "robot": "v2"
+}
