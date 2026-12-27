@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+{%- comment -%} The look of every guide page. The front page is index.html; the two share fonts and colours. {%- endcomment -%}
+{%- assign steps = "docs/parts,docs/printing,docs/electronics,docs/assembly,docs/sim-and-training" | split: "," -%}
+{%- assign names = "Parts list,Printing,Electronics,Assembly,Simulation and training" | split: "," -%}
+{%- assign here = page.path | remove: ".md" -%}
+{%- assign at = -1 -%}
+{%- for s in steps -%}{%- if s == here -%}{%- assign at = forloop.index0 -%}{%- endif -%}{%- endfor -%}
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ page.title | default: "Guide" | strip_html }} · Ted</title>
+<meta property="og:title" content="{{ page.title | default: "Guide" | strip_html | escape }} · Ted">
+<meta property="og:image" content="https://taruntomar122.github.io/ted-gooseby/docs/media/page/hello.jpg">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='6' width='32' height='20' rx='5' fill='%231a1a1a'/%3E%3Crect x='8' y='11' width='5' height='10' rx='2.5' fill='%23e8b93a'/%3E%3Crect x='19' y='11' width='5' height='10' rx='2.5' fill='%23e8b93a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=Crimson+Pro:ital,wght@0,400;0,600;1,400;1,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:light;
+  --paper:#fff; --soft:#f6f5f3; --ink:#1a1a1a; --ink-soft:#45413c; --muted:#66625c;
+  --line:#e9e6e1; --accent:#80694c; --rule:#b09a7e; --link:#4b6a7b; --hl:#9a5b2e; --dot:#78706433;
+  --display:"Cormorant Garamond",Georgia,serif; --body:"Crimson Pro",Georgia,serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;scroll-padding-top:72px}
+body{margin:0;background:var(--paper) radial-gradient(circle at center,var(--dot) 1px,transparent 1.5px) 14px 14px/29px 29px;color:var(--ink);font:400 18px/1.7 var(--body);-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--link);text-decoration:underline #4b6a7b55 1px;text-underline-offset:4px;transition:color .2s}
+a:hover{color:var(--hl);text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--hl);outline-offset:4px;border-radius:3px}
+
+nav.top{position:sticky;top:0;z-index:5;background:#ffffffe8;backdrop-filter:blur(10px)}
+nav.top>div{max-width:720px;margin:auto;padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{display:flex;align-items:center;gap:11px;font:400 1.4rem/1 var(--display);letter-spacing:.05em;color:var(--ink);text-decoration:none}
+.face{width:38px;height:24px;border-radius:6px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;gap:7px}
+.face i{width:5px;height:11px;border-radius:3px;background:#e8b93a;animation:blink 5s infinite}
+@keyframes blink{0%,95%,100%{scale:1 1}97.5%{scale:1 .1}}
+nav.top p{margin:0;display:flex;gap:22px}
+nav.top p a{font-style:italic;color:var(--accent);text-decoration:none;white-space:nowrap}
+nav.top p a:hover,.logo:hover{color:var(--hl)}
+
+main{max-width:720px;margin:auto;padding:48px 24px 56px}
+.where{font-style:italic;color:var(--accent);margin:0 0 6px}
+main h1{font:300 clamp(2.5rem,7vw,3.3rem)/1.1 var(--display);letter-spacing:.02em;margin:0 0 20px;text-wrap:balance}
+main h2{font:italic 400 1.95rem/1.25 var(--display);letter-spacing:.02em;color:var(--accent);margin:60px 0 14px;text-wrap:balance}
+main h2:before{content:"";display:block;width:40px;height:1px;background:var(--rule);margin-bottom:1.1rem}
+main h3{font:500 1.45rem/1.25 var(--display);margin:36px 0 8px}
+main p{margin:0 0 16px}
+main strong{font-weight:600}
+main ul,main ol{margin:0 0 18px;padding-left:1.35em}
+main li{margin-bottom:9px;padding-left:.2em}
+main li::marker{color:var(--accent)}
+main li>ul,main li>ol{margin:9px 0 0}
+main li p{margin-bottom:8px}
+main img{display:block;max-width:100%;height:auto;margin:24px auto;border-radius:3px}
+main hr{border:0;height:1px;width:60px;background:var(--rule);margin:48px auto}
+main blockquote{margin:0 0 16px;padding-left:18px;border-left:2px solid var(--rule);color:var(--ink-soft);font-style:italic}
+main code{font:.8em/1.5 ui-monospace,Menlo,Consolas,monospace;background:var(--soft);border-radius:3px;padding:.15em .35em;overflow-wrap:anywhere}
+main pre{background:var(--soft);border:1px solid var(--line);border-radius:3px;padding:15px 18px;margin:0 0 20px;overflow-x:auto;line-height:1.55}
+main pre code{background:none;padding:0;overflow-wrap:normal}
+main pre .c,main pre .c1{color:var(--muted);font-style:italic}
+
+.table{overflow-x:auto;margin:0 0 26px;background:var(--paper)}
+table{width:100%;border-collapse:collapse;font-size:1rem;line-height:1.45}
+th{font-style:italic;font-weight:400;color:var(--accent);text-align:left;white-space:nowrap;vertical-align:bottom}
+th,td{padding:11px 20px 11px 0;border-bottom:1px solid var(--line)}
+td{vertical-align:top;color:var(--ink-soft)}
+td:first-child{color:var(--ink);min-width:130px}
+th:last-child,td:last-child{padding-right:0}
+
+.go{max-width:720px;margin:auto;padding:0 24px 72px}
+.go:before{content:"";display:block;width:60px;height:1px;background:var(--rule);margin:0 auto 32px}
+.go div{display:flex;justify-content:space-between;gap:24px}
+.go a{color:inherit;text-decoration:none;font:400 1.5rem/1.25 var(--display);transition:color .2s}
+.go a:hover{color:var(--hl)}
+.go a+a,.go .next{text-align:right;margin-left:auto}
+.go small{display:block;font:italic 400 1rem/1.4 var(--body);color:var(--accent)}
+
+@media (max-width:680px){
+  nav.top>div,main,.go{padding-inline:20px}
+  nav.top p{gap:15px;font-size:1rem}
+  main{padding-top:28px}
+  table,tbody,tr,td{display:block} thead{display:none}
+  tr{padding:13px 0;border-bottom:1px solid var(--line)} tr:first-child{border-top:1px solid var(--line)}
+  th,td{padding:0;border:0} td:first-child{font-weight:600;margin-bottom:2px}
+  td:empty{display:none} td+td:before{content:attr(data-h) ": ";font-style:italic;color:var(--accent)}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.face i{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<nav class="top" aria-label="Site"><div>
+  <a class="logo" href="{{ '/' | relative_url }}"><span class="face" aria-hidden="true"><i></i><i></i></span>Ted</a>
+  <p><a href="{{ '/#can' | relative_url }}">his skills</a><a href="{{ '/#build' | relative_url }}">all guides</a><a href="https://github.com/TarunTomar122/ted-gooseby/blob/main/{{ page.path }}">GitHub</a></p>
+</div></nav>
+
+<main>
+{%- if at >= 0 %}
+<p class="where">Build your own Ted, guide {{ at | plus: 1 }} of 5</p>
+{%- endif %}
+{{ content | replace: "<table>", '<div class="table" tabindex="0"><table>' | replace: "</table>", "</table></div>" }}
+</main>
+
+<nav class="go" aria-label="Next"><div>
+{%- if at >= 0 -%}
+  {%- if at > 0 -%}{%- assign p = at | minus: 1 %}
+  <a href="{{ steps[p] | prepend: '/' | append: '.html' | relative_url }}"><small>← before this</small>{{ names[p] }}</a>
+  {%- endif -%}
+  {%- if at < 4 -%}{%- assign n = at | plus: 1 %}
+  <a class="next" href="{{ steps[n] | prepend: '/' | append: '.html' | relative_url }}"><small>next guide →</small>{{ names[n] }}</a>
+  {%- else %}
+  <a class="next" href="{{ '/' | relative_url }}"><small>that's all five →</small>Back to Ted</a>
+  {%- endif -%}
+{%- else %}
+  <a href="{{ '/' | relative_url }}"><small>← back to</small>Ted</a>
+{%- endif %}
+</div></nav>
+
+<script>
+document.querySelectorAll('table').forEach(t => {
+  const h = [...t.querySelectorAll('th')].map(x => x.textContent);
+  t.querySelectorAll('tbody tr').forEach(r => [...r.cells].forEach((c, i) => c.dataset.h = h[i] || ''));
+});
+</script>
+</body>
+</html>

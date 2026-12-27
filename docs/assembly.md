@@ -8,7 +8,7 @@ Do all of this on the table first. It's much easier to fix a wire before it's in
 
 1. **Set up the Pi (about 30 min).** Flash Raspberry Pi OS Lite onto the microSD card with Raspberry Pi Imager, entering your Wi-Fi and turning on SSH in its settings. Boot the Pi, run `sudo raspi-config` and turn on the serial port (no login shell over serial) and I2C. Hammer the GPIO header on, then solder at least the first 10 pins: ours didn't make contact without solder.
 2. **Solder (about 60 min).**
-   - XT30 plug, then the switch, then the servo board's power input, all in 18 AWG wire. Lengths are in [electronics.md](electronics.md).
+   - XT30 plug, then the switch, then the servo board's power input, all in 18 AWG wire. Lengths are in [the electronics guide](electronics.md).
    - The Mini560's input wires (22 AWG, from the servo board's power input) and two female jumpers on its 5 V output.
    - **Before the buck converter touches the Pi:** power it from the battery and check 5.0–5.2 V on its output with a multimeter.
    - The depth sensor's header pins, if it came without them.

@@ -1,6 +1,6 @@
 # Parts list
 
-Everything Ted needs, apart from the printed parts. Sizes and wiring are in [electronics.md](electronics.md).
+Everything Ted needs, apart from the printed parts. Sizes and wiring are in [the electronics guide](electronics.md).
 
 ## Motors
 
@@ -46,4 +46,4 @@ Everything Ted needs, apart from the printed parts. Sizes and wiring are in [ele
 1. Soldering iron and solder, for the battery plug, switch, buck converter wires and the depth sensor's header.
 2. A multimeter, to check that the buck converter gives 5.0–5.2 V **before** it touches the Pi.
 3. A small Phillips screwdriver.
-4. A 3D printer. We use a Bambu Lab P1S, and the STL files work on any printer. See [printing.md](printing.md).
+4. A 3D printer. We use a Bambu Lab P1S, and the STL files work on any printer. See [the printing guide](printing.md).

@@ -2,7 +2,7 @@
 
 Ted's electronics are a small stack: a 2S battery feeds the servo board directly, and a little buck converter makes 5 V for the Pi. The Pi talks to the servos over a serial bus and to the IMU and depth sensor over I2C. All the numbers on this page come from `cad/build_cad.py`. Run `cad/check_wiring.py` and `cad/check_torso_fit.py` to re-check them after any change.
 
-The parts list with what to buy is in [parts.md](parts.md).
+What to buy is in [the parts list](parts.md).
 
 ## Where everything sits
 

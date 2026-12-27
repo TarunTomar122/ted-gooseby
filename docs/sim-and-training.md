@@ -83,7 +83,7 @@ JAX_PLATFORMS=cpu ../.venv/bin/python -m playground.biped.render_progress runs/w
 
 ## Ted V2: the walk, the tricks and the get-up
 
-V2 does not use the fork above. Its training is a small set of scripts in [`train/ted2/`](../train/ted2/), and its twin is [`cad/ted_v2/microduck_v2_closed/sim/`](../cad/ted_v2/microduck_v2_closed/sim/).
+V2 does not use the fork above. Its training is a small set of scripts in [`train/ted2/`](https://github.com/TarunTomar122/ted-gooseby/tree/main/train/ted2), and its twin is [`cad/ted_v2/microduck_v2_closed/sim/`](https://github.com/TarunTomar122/ted-gooseby/tree/main/cad/ted_v2/microduck_v2_closed/sim).
 
 | Script | What it does |
 |---|---|

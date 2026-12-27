@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ted, a little robot who learned to walk</title>
+<meta name="description" content="Ted is a small 3D-printed robot with two legs. See what he can do, how we built him and how to build your own.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Ted, a little robot who learned to walk">
+<meta property="og:description" content="A small 3D-printed robot with two legs. See what he can do, how we built him and how to build your own.">
+<meta property="og:url" content="https://taruntomar122.github.io/ted-gooseby/">
+<meta property="og:image" content="https://taruntomar122.github.io/ted-gooseby/docs/media/page/hello.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect y='6' width='32' height='20' rx='5' fill='%231a1a1a'/%3E%3Crect x='8' y='11' width='5' height='10' rx='2.5' fill='%23e8b93a'/%3E%3Crect x='19' y='11' width='5' height='10' rx='2.5' fill='%23e8b93a'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,400&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* tarat.space on white: dotted paper, one 720px column, Cormorant headings, Crimson text, dotted leaders */
+:root{
+  color-scheme:light;
+  --paper:#fff; --soft:#f6f5f3; --ink:#1a1a1a; --ink-soft:#45413c; --muted:#66625c;
+  --line:#e9e6e1; --accent:#80694c; --rule:#b09a7e; --link:#4b6a7b; --hl:#9a5b2e; --real:#3f6b4f; --dot:#78706433;
+  --display:"Cormorant Garamond",Georgia,serif; --body:"Crimson Pro",Georgia,serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper) radial-gradient(circle at center,var(--dot) 1px,transparent 1.5px) 14px 14px/29px 29px;color:var(--ink);font:400 18px/1.7 var(--body);font-variant-numeric:lining-nums;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:var(--link);text-decoration:underline #4b6a7b55 1px;text-underline-offset:4px;transition:color .2s}
+a:hover{color:var(--hl);text-decoration-color:currentColor}
+:focus-visible{outline:2px solid var(--hl);outline-offset:4px;border-radius:3px}
+img,video{display:block;max-width:100%;height:auto}
+p{margin:0}
+ul,ol,dl,dd,figure{margin:0;padding:0;list-style:none}
+
+nav{position:sticky;top:0;z-index:5;background:#ffffffe8;backdrop-filter:blur(10px)}
+nav>div{max-width:720px;margin:auto;padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:20px}
+.logo{display:flex;align-items:center;gap:11px;font:400 1.4rem/1 var(--display);letter-spacing:.05em;color:var(--ink);text-decoration:none}
+.face{width:38px;height:24px;border-radius:6px;background:#1a1a1a;display:flex;align-items:center;justify-content:center;gap:7px}
+.face i{width:5px;height:11px;border-radius:3px;background:#e8b93a;transition:transform .15s;animation:blink 5s infinite}
+@keyframes blink{0%,95%,100%{scale:1 1}97.5%{scale:1 .1}}
+nav ul{display:flex;gap:22px}
+nav ul a{font-style:italic;color:var(--accent);text-decoration:none;white-space:nowrap}
+
+main{max-width:720px;margin:auto;padding:56px 24px 88px}
+section{margin-top:92px;scroll-margin-top:48px}
+
+.hero{display:grid;grid-template-columns:300px 1fr;gap:44px;align-items:end}
+.hero video{width:100%;aspect-ratio:800/864;border-radius:14px;background:#b5aa9a;object-fit:cover}
+h1{font:300 clamp(3.6rem,10vw,5rem)/1 var(--display);letter-spacing:.04em;margin:0 0 14px}
+.hero p{font-size:1.2rem;line-height:1.6;color:var(--ink-soft)}
+.hero p+p{margin-top:12px}
+.cap{font-style:italic;font-size:.98rem;line-height:1.5;color:var(--muted);margin-top:10px}
+
+.head{margin-bottom:28px}
+.head:before{content:"";display:block;width:40px;height:1px;background:var(--rule);margin-bottom:1.3rem}
+h2{font:italic 400 clamp(1.9rem,5vw,2.2rem)/1.25 var(--display);letter-spacing:.02em;color:var(--accent);margin:0 0 4px;text-wrap:balance}
+.head p{color:var(--muted);font-style:italic;font-size:1.05rem}
+h3{font:400 1.65rem/1.2 var(--display);letter-spacing:.01em;margin:0}
+.txt p+p{margin-top:14px}
+
+.facts{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:52px;border-block:1px solid var(--line);padding:20px 0;background:var(--paper)}
+.facts dt{font-style:italic;font-size:.98rem;line-height:1.35;color:var(--muted)}
+.facts dd{font:400 1.75rem/1.1 var(--body);margin-bottom:4px}
+.facts div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+
+.parts{display:grid;grid-template-columns:300px 1fr;gap:40px;align-items:center;margin-top:32px}
+.photo{position:relative}
+.photo img{border-radius:3px;width:100%}
+.photo b,.parts li>b{width:25px;height:25px;border-radius:50%;background:#fff;color:var(--hl);border:1.5px solid var(--hl);font:600 .92rem/22px var(--body);text-align:center}
+.photo b{position:absolute;transform:translate(-50%,-50%)}
+.parts li{display:grid;grid-template-columns:25px 1fr;gap:13px}
+.parts li>b{margin-top:3px}
+.parts li+li{margin-top:14px}
+.parts p{line-height:1.5;color:var(--ink-soft)}
+strong{font-weight:600;color:var(--ink)}
+
+.loop{display:grid;grid-template-columns:1fr 28px 1fr 28px 1fr;align-items:center;gap:8px;margin:30px 0 14px;text-align:center}
+.loop div{border:1px solid var(--line);border-radius:3px;background:#fff;padding:16px 12px 18px;height:100%}
+.loop p{font-size:1rem;line-height:1.4;color:var(--muted)}
+.loop span{color:var(--rule);font-size:1.3rem}
+
+.key{display:flex;flex-wrap:wrap;gap:8px 26px;margin-bottom:40px;font-size:1rem;color:var(--ink-soft)}
+.pill{display:inline-block;border:1px solid;border-radius:99px;padding:0 9px;font-size:.86rem;line-height:1.55;font-style:normal;white-space:nowrap;background:#fff}
+.real{color:var(--real)} .sim{color:var(--hl)}
+.mod+.mod{margin-top:60px}
+.row{display:flex;align-items:baseline;gap:12px}
+.row i{flex:1;min-width:20px;border-bottom:1.5px dotted var(--rule);opacity:.6;transform:translateY(-5px)}
+.mod>p{color:var(--ink-soft);margin-top:7px}
+.clips{display:grid;grid-template-columns:repeat(6,1fr);gap:24px 18px;margin-top:20px}
+.clips li{grid-column:span 2}
+.clips .half{grid-column:span 3}
+.clips video{width:100%;aspect-ratio:1;border-radius:3px;background:var(--soft);cursor:pointer}
+.tall video{aspect-ratio:.9}
+.n{font-family:var(--body);font-size:.88em;letter-spacing:0}
+.mod>.cap{margin-top:18px}
+.clips h4{font:500 1.28rem/1.2 var(--display);margin:11px 0 3px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 9px}
+.clips p{font-size:1rem;line-height:1.45;color:var(--muted)}
+.side{display:grid;grid-template-columns:1fr 1fr;gap:28px;align-items:center;margin-top:20px}
+.side video{width:100%;aspect-ratio:1;border-radius:3px;cursor:pointer}
+.side p{color:var(--ink-soft)} .side p+p{margin-top:14px}
+.later{margin-top:60px;border-top:1px solid var(--line);padding-top:22px;color:var(--ink-soft);background:var(--paper)}
+
+.wide{width:min(1080px,calc(100vw - 48px));margin:36px 0 0 50%;transform:translateX(-50%)}
+.wide img{width:100%;border-radius:3px}
+.wide .cap{text-align:center}
+.steps>li{display:grid;grid-template-columns:52px 1fr}
+.steps>li+li{margin-top:32px}
+.steps>li>b{font:400 2rem/1.05 var(--body);color:var(--rule)}
+.steps p{color:var(--ink-soft);margin-top:5px}
+
+.time li{display:grid;grid-template-columns:78px 1fr;gap:30px;position:relative;padding-bottom:22px}
+.time li:before{content:"";position:absolute;left:92px;top:12px;width:7px;height:7px;border-radius:50%;background:var(--hl);z-index:1}
+.time li:not(:last-child):after{content:"";position:absolute;left:95px;top:14px;bottom:-14px;width:1px;background:var(--line)}
+.time time{font-style:italic;color:var(--accent);white-space:nowrap}
+.time p{line-height:1.5}
+
+.oops li+li{margin-top:24px}
+.oops p{color:var(--ink-soft);margin-top:4px}
+
+.index li+li{margin-top:18px}
+.index a{display:block;color:inherit;text-decoration:none}
+.index .row span{font:400 1.5rem/1.25 var(--display);transition:color .2s}
+.index a:hover .row span{color:var(--hl)}
+.index em{color:var(--accent);font-size:1rem;white-space:nowrap}
+.index p{font-style:italic;color:var(--muted);line-height:1.45}
+.sub{font:500 1.28rem/1.3 var(--display);margin:42px 0 16px}
+
+footer{max-width:720px;margin:auto;padding:0 24px 72px;color:var(--muted);font-size:1rem;line-height:1.6}
+footer:before{content:"";display:block;width:60px;height:1px;background:var(--rule);margin:0 auto 32px}
+footer p+p{margin-top:10px}
+
+@media (max-width:680px){
+  nav ul{gap:15px;font-size:1rem} nav ul li:nth-child(1){display:none}
+  main{padding:28px 20px 64px} nav>div,footer{padding-inline:20px}
+  section{margin-top:68px}
+  .hero{grid-template-columns:1fr;gap:26px} .hero figure{max-width:340px;margin:auto}
+  .hero div{text-align:center}
+  .facts{grid-template-columns:1fr 1fr}
+  .parts{grid-template-columns:1fr;gap:26px} .photo{max-width:300px;margin:auto}
+  .loop{grid-template-columns:1fr} .loop span{transform:rotate(90deg);line-height:1}
+  .clips li,.clips .half{grid-column:span 3} .clips .lead{grid-column:span 6}
+  .side{grid-template-columns:1fr;gap:16px}
+  .wide{width:calc(100vw - 40px)} .wide img{aspect-ratio:1.25;object-fit:cover}
+  .steps>li{grid-template-columns:38px 1fr}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.face i{animation:none}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<nav aria-label="Page"><div>
+  <a class="logo" href="#top"><span class="face" aria-hidden="true"><i></i><i></i></span>Ted</a>
+  <ul>
+    <li><a href="#what">who he is</a></li>
+    <li><a href="#can">his skills</a></li>
+    <li><a href="#how">how we built him</a></li>
+    <li><a href="#build">build one</a></li>
+  </ul>
+</div></nav>
+
+<main id="top">
+
+<header class="hero">
+  <figure>
+    <video src="docs/media/page/hello.mp4" poster="docs/media/page/hello.jpg" width="800" height="864" muted loop playsinline controls preload="metadata" aria-label="The real Ted, wearing a red beanie, walks up, bows and taps his toes"></video>
+  </figure>
+  <div>
+    <h1>Ted</h1>
+    <p>A little robot with two legs who learned to walk.</p>
+    <p>We 3D printed his body, put a tiny computer in his head and let him practise in a simulation until he stopped falling over.</p>
+    <p class="cap">That's the real Ted saying hello, in his beanie.</p>
+  </div>
+</header>
+
+<dl class="facts">
+  <div><dt>tall, about a sheet of A4</dt><dd>28 cm</dd></div>
+  <div><dt>heavy, a bit more than a litre of milk</dt><dd>1.2 kg</dd></div>
+  <div><dt>motors, five in each leg</dt><dd>10</dd></div>
+  <div><dt>from first drawing to first hello</dt><dd>39 days</dd></div>
+</dl>
+
+<section id="what">
+  <div class="head"><h2>Who is Ted?</h2><p>He's named after Ted Mosby from How I Met Your Mother.</p></div>
+  <div class="txt">
+    <p>Ted is a home-made robot, small enough to live on a desk. He has no arms. His head is also his body: the computer, the battery and the balance sensor all sit inside it.</p>
+    <p>This is Ted V2, his second body. Everything about him is free to copy, from the parts to the code.</p>
+  </div>
+  <div class="parts">
+    <div class="photo">
+      <img src="docs/images/ted_v2_front.jpg" width="720" height="974" alt="Ted from the front: a white box head with a black face, white legs with black motors, and red shoes">
+      <b style="left:62%;top:41%">1</b><b style="left:47%;top:29%">2</b><b style="left:25%;top:71.5%">3</b><b style="left:91%;top:74%">4</b><b style="left:60%;top:88%">5</b>
+    </div>
+    <ol>
+      <li><b>1</b><p><strong>Head.</strong> Holds the battery, a balance sensor and a Raspberry Pi, a computer smaller than a credit card.</p></li>
+      <li><b>2</b><p><strong>Eyes.</strong> Just for looks today, so he can't see yet. Little screens and a camera are planned.</p></li>
+      <li><b>3</b><p><strong>Motors.</strong> The black boxes. Each leg has three at the hip, one at the knee and one at the ankle.</p></li>
+      <li><b>4</b><p><strong>Cables.</strong> They carry power and orders to the motors. The motors answer with the angle they're at.</p></li>
+      <li><b>5</b><p><strong>Red shoes.</strong> Long, flat and rubbery underneath, to grip the floor.</p></li>
+    </ol>
+  </div>
+</section>
+
+<section>
+  <div class="head"><h2>How does he stay up?</h2><p>The same three things, 50 times a second.</p></div>
+  <div class="loop">
+    <div><h3>Feel</h3><p>Which way am I tipping? Where are my legs?</p></div><span aria-hidden="true">→</span>
+    <div><h3>Think</h3><p>A small neural network picks the next move.</p></div><span aria-hidden="true">→</span>
+    <div><h3>Move</h3><p>All ten motors get a new angle to go to.</p></div>
+  </div>
+  <p class="cap">A neural network is a program that learns from practice. Nobody typed in the rules for how to balance.</p>
+</section>
+
+<section id="can">
+  <div class="head"><h2>What can he do?</h2><p>His skills come in five modules. Tap a clip to pause it.</p></div>
+  <ul class="key">
+    <li><span class="pill real">real</span> &nbsp;the real Ted has done it</li>
+    <li><span class="pill sim">simulation</span> &nbsp;works for virtual Ted, the real one is next</li>
+  </ul>
+
+  <article class="mod">
+    <div class="row"><h3><span class="n">1.</span> Walking</h3><i></i><span class="pill real">real</span></div>
+    <div class="side">
+      <video data-n="walk" aria-label="The real Ted walking towards the camera"></video>
+      <div>
+        <p>He goes forward and backward and turns both ways, at about 6 cm a second. On every step he rocks onto one leg to free the other.</p>
+        <p>You drive him from a web page, with the arrow keys or your voice.</p>
+        <p>His longest walk so far is 2 minutes, without a fall.</p>
+      </div>
+    </div>
+  </article>
+
+  <article class="mod">
+    <div class="row"><h3><span class="n">2.</span> Tricks and feelings</h3><i></i><span class="pill real">real</span></div>
+    <p>Little performances he does at the press of a button. Some keep both feet on the floor and let the body do the acting. Others are his normal walk, steered by a short script.</p>
+    <ul class="clips">
+      <li class="half tall"><video data-n="bow" aria-label="The real Ted taking a deep bow"></video><h4>Bow</h4><p>34 degrees down, a pause, and back up.</p></li>
+      <li class="half tall"><video data-n="toetaps" aria-label="The real Ted lifting one toe at a time"></video><h4>Toe Taps</h4><p>One toe at a time, for when he gets impatient.</p></li>
+    </ul>
+    <p class="cap">Also done for real: Curious Look, Happy Bounce, Tippy Taps, Wiggle, Spin, Moonwalk and Hello, which is 20 steps, a bow and toe taps in one go (<a href="docs/media/ted_v2_hello.mp4">watch it</a>).</p>
+  </article>
+
+  <article class="mod">
+    <div class="row"><h3><span class="n">3.</span> Getting back up</h3><i></i><span class="pill real">real on V1</span></div>
+    <p>With no arms to push with, this was the hardest thing to teach him. Ted V1 did it on the real floor, 3 times out of 3 from face down. V2 has a new way that goes through a kneel. In simulation it works for 153 of 160 falls.</p>
+    <ul class="clips">
+      <li class="half"><video data-n="getup_v1" aria-label="The real Ted V1 getting up from face down"></video><h4>Ted <span class="n">V1</span> <span class="pill real">real</span></h4><p>Up in about 3.5 seconds. He leaves his head shell behind.</p></li>
+      <li class="half"><video data-n="getup" aria-label="Virtual Ted V2 getting up from face down"></video><h4>Ted <span class="n">V2</span> <span class="pill sim">simulation</span></h4><p>One knee first, then both feet.</p></li>
+    </ul>
+  </article>
+
+  <article class="mod">
+    <div class="row"><h3><span class="n">4.</span> New ways to walk</h3><i></i><span class="pill sim">simulation</span></div>
+    <p>Trained on the night of 26 December. Each one was tested on 48 virtual Teds, and none of them fell.</p>
+    <ul class="clips">
+      <li class="half lead"><video data-n="fast" aria-label="Virtual Ted walking fast"></video><h4>Fast Walk</h4><p>Twice his normal speed, about 13 cm a second.</p></li>
+      <li class="half"><video data-n="tough" aria-label="Virtual Ted being shoved and catching himself"></video><h4>Tough Walk</h4><p>Shove him and he steps to catch himself. A really hard shove still floors him about 3 times in 10.</p></li>
+      <li><video data-n="side" aria-label="Virtual Ted stepping sideways"></video><h4>Sidestep</h4><p>A shuffle to the left, then back again.</p></li>
+      <li><video data-n="sneak" aria-label="Virtual Ted creeping forward, hunched over"></video><h4>Sneak</h4><p>Creeps and freezes like a cartoon burglar.</p></li>
+      <li><video data-n="stomp" aria-label="Virtual Ted marching with high steps"></video><h4>Stomp</h4><p>Feet 3 cm up, like an angry toddler.</p></li>
+    </ul>
+  </article>
+
+  <article class="mod">
+    <div class="row"><h3><span class="n">5.</span> Little acts</h3><i></i><span class="pill sim">simulation</span></div>
+    <p>Moves with a beginning and an end.</p>
+    <ul class="clips">
+      <li class="lead"><video data-n="kick_right" aria-label="Virtual Ted kicking an orange ball"></video><h4>Kick</h4><p>Put a ball at his foot and he sends it about 30 cm.</p></li>
+      <li><video data-n="sleep" aria-label="Virtual Ted lying down, napping and getting up"></video><h4>Sit and Sleep</h4><p>Sits, lies down, naps, gets up. One in 48 stayed in bed.</p></li>
+      <li><video data-n="propose" aria-label="Virtual Ted going down on one knee"></video><h4>Propose</h4><p>Down on one knee. Still learning: he tips over about 1 time in 7.</p></li>
+    </ul>
+  </article>
+
+  <p class="later"><strong>Ideas for later:</strong> dancing to a song, kicking his legs when you pick him up, and a headstand.</p>
+</section>
+
+<section id="how">
+  <div class="head"><h2>How we built him</h2><p>Five steps. Most of the falling over happens in step four.</p></div>
+  <ol class="steps">
+    <li><b>1</b><div><h3>Draw him</h3><p>Every part of Ted is drawn with code. Before anything gets printed, more code checks that each screw, cable and board fits, and that his legs can't hit each other when he moves. You can <a href="cad/viewer.html">spin the first Ted around in 3D</a> and pull him apart.</p></div></li>
+    <li><b>2</b><div><h3>Print him and wire him up</h3><p>His body is ordinary 3D printer plastic, with soft rubbery soles. The motors are the same ones hobby robot arms use, and they plug into each other in a chain.</p></div></li>
+    <li><b>3</b><div><h3>Make a virtual twin</h3><p>We built a copy of Ted inside a physics simulator, with the same weight and the same joints. Then we recorded the real Ted walking and tuned the copy until it moved like him, slow motors and loose gears included.</p></div></li>
+    <li><b>4</b><div><h3>Let the twin fall over, a lot</h3><p>Thousands of virtual Teds practise at once. They earn points for going where they're told and lose them for falling. His walk took 200 million tiny steps of practice, which would be 46 days without a break for one robot.</p></div></li>
+    <li><b>5</b><div><h3>Test, then try it for real</h3><p>A new skill has to work on 48 virtual Teds that are all slightly wrong: weaker motors, a slippery floor, a crooked sensor. If it falls more than once, the real Ted doesn't get it. His first real try is always on a safety string.</p></div></li>
+  </ol>
+  <figure class="wide"><img src="docs/media/page/crowd.jpg" width="1600" height="760" loading="lazy" alt="48 virtual Teds on a checkered floor, most of them walking and five lying down"><figcaption class="cap">48 virtual Teds. Better them than him.</figcaption></figure>
+</section>
+
+<section>
+  <div class="head"><h2>The story so far</h2><p>All of it in 2026.</p></div>
+  <ol class="time">
+    <li><time datetime="2026-11-17">17 Nov</time><p>First drawing.</p></li>
+    <li><time datetime="2026-11-24">24 Nov</time><p>Virtual Ted takes his first steps.</p></li>
+    <li><time datetime="2026-12-15">15 Dec</time><p>The real Ted balances and walks on the floor. He leans, drifts and tips over.</p></li>
+    <li><time datetime="2026-12-18">18 Dec</time><p>He gets up by himself after a fall.</p></li>
+    <li><time datetime="2026-12-26">26 Dec</time><p>Ted V2 has new legs. On his first day he walks for 2 minutes and says hello.</p></li>
+    <li><time datetime="2026-12-27">27 Dec</time><p>Seven new skills pass their tests in simulation. The real Ted tries them next.</p></li>
+  </ol>
+</section>
+
+<section>
+  <div class="head"><h2>What went wrong</h2><p>A few favourites from a long list.</p></div>
+  <ul class="oops">
+    <li><h3>He learned to fly</h3><p>We asked a search to find a way to stand up from the floor. It found glitches in the simulator and used them to shoot into the air. We had to add an energy check to keep it honest.</p></li>
+    <li><h3>His safety stop knocked him over</h3><p>Ted was standing at a steady 8 degrees when one garbage sensor reading said 86. The safety code thought he was falling and switched his motors off, so he fell. Now it needs five bad readings in a row.</p></li>
+    <li><h3>The first parts didn't fit</h3><p>The datasheet drawing said the motor was 32 mm thick. The real one is 34.7 mm.</p></li>
+  </ul>
+</section>
+
+<section id="build">
+  <div class="head"><h2>Build your own</h2><p>Everything is free under the MIT license. Read these in order.</p></div>
+  <ol class="index">
+    <li><a href="https://taruntomar122.github.io/ted-gooseby/docs/parts.html"><div class="row"><span>Parts list</span><i></i><em>1 of 5 →</em></div><p>What to buy, and the tools you need</p></a></li>
+    <li><a href="https://taruntomar122.github.io/ted-gooseby/docs/printing.html"><div class="row"><span>Printing</span><i></i><em>2 of 5 →</em></div><p>Files that are ready for the printer</p></a></li>
+    <li><a href="https://taruntomar122.github.io/ted-gooseby/docs/electronics.html"><div class="row"><span>Electronics</span><i></i><em>3 of 5 →</em></div><p>Where every board sits and every wire goes</p></a></li>
+    <li><a href="https://taruntomar122.github.io/ted-gooseby/docs/assembly.html"><div class="row"><span>Assembly</span><i></i><em>4 of 5 →</em></div><p>The order to put him together</p></a></li>
+    <li><a href="https://taruntomar122.github.io/ted-gooseby/docs/sim-and-training.html"><div class="row"><span>Simulation and training</span><i></i><em>5 of 5 →</em></div><p>How to run the virtual Ted and teach him to walk</p></a></li>
+  </ol>
+  <p class="cap" style="margin-top:22px">The guides were written for Ted V1. V2 has the same motors and boards with new printed parts, so read the <a href="https://taruntomar122.github.io/ted-gooseby/cad/ted_v2/microduck_v2_closed/">V2 design notes</a> next to them.</p>
+  <h3 class="sub">Want to dig deeper?</h3>
+  <ul class="index">
+    <li><a href="https://github.com/TarunTomar122/ted-gooseby"><div class="row"><span>All the code and files</span><i></i><em>GitHub →</em></div></a></li>
+    <li><a href="https://taruntomar122.github.io/ted-gooseby/docs/build-log.html"><div class="row"><span>Build log</span><i></i><em>every mistake, by date →</em></div></a></li>
+    <li><a href="cad/viewer.html"><div class="row"><span>Ted <b class="n" style="font-weight:400">V1</b> in 3D</span><i></i><em>in your browser →</em></div></a></li>
+  </ul>
+</section>
+
+</main>
+
+<footer>
+  <p>Made by <a href="https://www.tarat.space">Tarat</a>. Ted borrows his leg layout and motors from <a href="https://github.com/apirrone/Open_Duck_Mini">Open Duck Mini</a> by Antoine Pirrone, and V2's legs are modelled on Pollen Robotics' <a href="https://github.com/pollen-robotics/microduck_rl">Microduck</a>. The motor's 3D model comes from <a href="https://github.com/TheRobotStudio/SO-ARM100">SO-ARM100</a> by TheRobotStudio.</p>
+</footer>
+
+<script>
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const seen = new IntersectionObserver(es => es.forEach(({target: v, isIntersecting}) => {
+  if (!isIntersecting) v.pause(); else if (!v.dataset.stopped) v.play().catch(() => { v.controls = true; });
+}), {threshold: .35});
+document.querySelectorAll('video').forEach(v => {
+  const n = v.dataset.n;
+  if (n) { v.poster = `docs/media/page/${n}.jpg`; v.preload = 'none'; v.src = `docs/media/page/${n}.mp4`; }
+  v.muted = v.loop = v.playsInline = true;
+  if (calm) { v.controls = true; return; }
+  v.controls = false; v.tabIndex = 0;
+  const flip = () => { if (v.paused) { delete v.dataset.stopped; v.play(); } else { v.dataset.stopped = 1; v.pause(); } };
+  v.addEventListener('click', flip);
+  v.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flip(); } });
+  seen.observe(v);
+});
+const face = document.querySelector('.face');
+if (!calm) addEventListener('pointermove', e => {
+  const r = face.getBoundingClientRect(), lim = (x, m) => Math.max(-m, Math.min(m, x / 60));
+  const t = `translate(${lim(e.clientX - r.x - r.width / 2, 4)}px,${lim(e.clientY - r.y - r.height / 2, 3)}px)`;
+  face.querySelectorAll('i').forEach(i => i.style.transform = t);
+}, {passive: true});
+</script>
+</body>
+</html>

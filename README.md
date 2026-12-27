@@ -2,6 +2,8 @@
 
 **A small two-legged robot you can 3D print, wire up and teach to walk.** Ted is about 28 cm tall and weighs about 1.2 kg. He has 10 hobby servos, a Raspberry Pi Zero 2 W for a brain and a little 8×8 depth sensor for eyes. He's named after Ted Mosby from *How I Met Your Mother*.
 
+**New here? [Start with the one-page tour](https://taruntomar122.github.io/ted-gooseby/).** It explains Ted in plain words, with clips of every skill.
+
 <p>
 <img src="docs/images/ted_v2_walk.gif" width="32%" alt="Ted V2 walking towards the camera">
 <img src="docs/images/ted_v2_bow.gif" width="32%" alt="Ted V2 taking a bow">

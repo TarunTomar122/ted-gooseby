@@ -2,6 +2,8 @@
 /*
 !/.gitignore
 !/README.md
+!/index.html
+!/_layouts/
 !/LICENSE
 !/requirements.txt
 !/docs/

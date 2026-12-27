@@ -28,7 +28,7 @@ The same day we trained the first walking policy: 150 million steps in 81 minute
 
 ## 25 Nov: a calmer walk, and the electronics order
 
-Three more training rounds (see [sim-and-training.md](sim-and-training.md)) brought the rock down from ±21° to ±6.5° without losing speed or turning. The electronics were ordered the same day.
+Three more training rounds (see [the simulation guide](sim-and-training.md)) brought the rock down from ±21° to ±6.5° without losing speed or turning. The electronics were ordered the same day.
 
 ## 27 Nov: leg v2 didn't assemble
 
